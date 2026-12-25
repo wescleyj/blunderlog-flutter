@@ -53,19 +53,41 @@ class Library extends ChangeNotifier {
   }
 
   File get _account => File('${directory.path}/conta.json');
-  Directory get _folder => Directory('${directory.path}/partidas');
+  Directory get _root => Directory('${directory.path}/partidas');
+  // Cada conta tem a sua pasta: trocar de usuário não mistura nem apaga análise.
+  // O nome só chega aqui depois de passar por usernamePattern.
+  Directory get _folder => Directory('${_root.path}/$username');
+  final Map<String, DateTime> _synced = {};
   // O identificador vem de fora: o nome do arquivo é o resumo dele.
   File _file(Game g) => File('${_folder.path}/${sha256.convert(utf8.encode(g.id))}.json');
 
   Future<void> load() async {
-    await _folder.create(recursive: true);
+    await _root.create(recursive: true);
     try {
       final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
-      username = account['username'] as String;
-      final when = account['lastSync'] as String?;
-      lastSync = when == null ? null : DateTime.parse(when);
+      final name = account['username'] as String;
+      if (usernamePattern.hasMatch(name)) username = name;
+      (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
+      // A versão 0.1.0 guardava só a data da conta atual.
+      final old = account['lastSync'] as String?;
+      if (old != null) _synced[username] = DateTime.parse(old);
     } catch (_) {
       // Primeira abertura.
+    }
+    lastSync = _synced[username];
+    if (username.isNotEmpty) await _open();
+    _changed();
+  }
+
+  /// Carrega as partidas da conta atual.
+  Future<void> _open() async {
+    _games.clear();
+    await _folder.create(recursive: true);
+    // A versão 0.1.0 guardava tudo direto em partidas/.
+    await for (final entry in _root.list()) {
+      if (entry is File && entry.path.endsWith('.json')) {
+        await entry.rename('${_folder.path}/${entry.uri.pathSegments.last}');
+      }
     }
     await for (final entry in _folder.list()) {
       if (entry is! File || !entry.path.endsWith('.json')) continue;
@@ -76,7 +98,6 @@ class Library extends ChangeNotifier {
         // Arquivo estragado: a próxima importação traz a partida de novo.
       }
     }
-    _changed();
   }
 
   /// Grava num arquivo ao lado e troca: fechar o app no meio não estraga o que havia.
@@ -86,8 +107,13 @@ class Library extends ChangeNotifier {
     await temporary.rename(file.path);
   }
 
-  Future<void> _saveAccount() =>
-      _write(_account, {'username': username, 'lastSync': lastSync?.toIso8601String()});
+  Future<void> _saveAccount() {
+    if (lastSync != null) _synced[username] = lastSync!;
+    return _write(_account, {
+      'username': username,
+      'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
+    });
+  }
 
   Future<void> sync([String? name]) async {
     final user = (name ?? username).trim().toLowerCase();
@@ -102,15 +128,14 @@ class Library extends ChangeNotifier {
     _changed();
     try {
       final same = user == username;
+      final last = _synced[user];
       // A folga de um dia cobre fuso horário e partidas publicadas com atraso.
-      final since = same ? lastSync?.subtract(const Duration(days: 1)) : null;
+      final since = last?.subtract(const Duration(days: 1));
       final found = await _chessCom.games(user, limit: importLimit, since: since);
       if (!same) {
-        // Outra conta: o acervo é de um jogador por vez.
-        _games.clear();
-        await _folder.delete(recursive: true);
-        await _folder.create(recursive: true);
         username = user;
+        lastSync = last;
+        await _open();
       }
       for (final game in found) {
         if (_games.containsKey(game.id)) continue;

@@ -1,0 +1,52 @@
+/// Há versão mais nova nos releases do GitHub? O app só pergunta: quem baixa o APK é o
+/// navegador, e quem instala é o Android.
+library;
+
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+const repository = 'wescleyj/blunderlog-flutter';
+const releasesPage = 'https://github.com/$repository/releases';
+
+class Release {
+  Release(this.version, this.download);
+  final String version;
+  final Uri download;
+}
+
+/// Devolve a maior versão publicada (inclusive beta), se for mais nova que [current].
+Future<Release?> newerRelease(String current, [http.Client? client]) async {
+  // A lista, e não /releases/latest: aquele endereço ignora as versões beta.
+  final response = await (client ?? http.Client())
+      .get(
+        Uri.parse('https://api.github.com/repos/$repository/releases?per_page=30'),
+        headers: {'Accept': 'application/vnd.github+json', 'User-Agent': 'blunderlog'},
+      )
+      .timeout(const Duration(seconds: 20));
+  if (response.statusCode != 200) throw Exception('GitHub ${response.statusCode}');
+  Release? best;
+  for (final item in jsonDecode(utf8.decode(response.bodyBytes)) as List) {
+    final body = item as Map<String, dynamic>;
+    final version = '${body['tag_name']}'.replaceFirst('v', '');
+    if (body['draft'] == true || !isNewer(version, best?.version ?? current)) continue;
+    // Só abrimos endereços de download deste repositório.
+    for (final asset in body['assets'] as List? ?? []) {
+      final url = '${(asset as Map)['browser_download_url']}';
+      if (url.startsWith('$releasesPage/download/') && url.endsWith('.apk')) {
+        best = Release(version, Uri.parse(url));
+      }
+    }
+  }
+  return best;
+}
+
+bool isNewer(String version, String current) {
+  List<int> parts(String v) => [for (final p in v.split('.')) int.tryParse(p) ?? 0];
+  final a = parts(version), b = parts(current);
+  for (var i = 0; i < 3; i++) {
+    final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+    if (x != y) return x > y;
+  }
+  return false;
+}

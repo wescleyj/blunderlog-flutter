@@ -243,7 +243,14 @@ class GameRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(when(game.playedAt), style: const TextStyle(color: muted)),
+          Flexible(
+            child: Text(
+              when(game.playedAt),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: muted),
+            ),
+          ),
         ],
       ),
       trailing: _errors(),

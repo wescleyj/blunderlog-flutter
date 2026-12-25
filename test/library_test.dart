@@ -83,6 +83,24 @@ void main() {
     }
   });
 
+  test('cada conta guarda as suas partidas, e a versão antiga é migrada', () async {
+    final old = Directory('${folder.path}/partidas')..createSync();
+    File('${old.path}/antiga.json').writeAsStringSync(jsonEncode(played(1, true).toJson()));
+    File('${folder.path}/conta.json')
+        .writeAsStringSync(jsonEncode({'username': 'aluno', 'lastSync': '2026-11-01T00:00:00Z'}));
+    Library open() => Library(folder, chessCom: api([]), startEngine: () => throw StateError(''));
+    final first = open();
+    await first.load();
+    expect(first.games, hasLength(1));
+    await first.sync('outra');
+    expect((first.username, first.games.length), ('outra', 0));
+    await first.sync('aluno');
+    expect(first.games, hasLength(1));
+    final again = open();
+    await again.load();
+    expect((again.username, again.games.length), ('aluno', 1));
+  });
+
   test('um arquivo estragado não impede o app de abrir', () async {
     Directory('${folder.path}/partidas').createSync();
     File('${folder.path}/partidas/x.json').writeAsStringSync('{');
