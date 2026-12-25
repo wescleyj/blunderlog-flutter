@@ -228,9 +228,23 @@ class GameRow extends StatelessWidget {
         ),
       ),
       title: Text(game.opponent, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        '${game.color == 'white' ? '⬜' : '⬛'} ${when(game.playedAt)}',
-        style: const TextStyle(color: muted),
+      subtitle: Row(
+        children: [
+          Semantics(
+            label: game.color == 'white' ? 'de brancas' : 'de pretas',
+            child: Container(
+              width: 11,
+              height: 11,
+              margin: const EdgeInsets.only(right: 6),
+              decoration: BoxDecoration(
+                color: game.color == 'white' ? Colors.white : Colors.black,
+                border: Border.all(color: muted),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          Text(when(game.playedAt), style: const TextStyle(color: muted)),
+        ],
       ),
       trailing: _errors(),
     ),
