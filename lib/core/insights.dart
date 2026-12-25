@@ -134,7 +134,11 @@ class Insights {
   }
 
   /// Posições em que o jogador já errou mais de uma vez: o puxão de orelha.
-  List<Repeated> repeated({String color = '', bool overcome = false}) {
+  List<Repeated> repeated({String color = '', bool overcome = false}) =>
+      groups(color: color, overcome: overcome).where((r) => r.errors >= 2).take(30).toList();
+
+  /// Uma linha por posição com erro, das que mais importam hoje às que menos importam.
+  List<Repeated> groups({String color = '', bool overcome = false}) {
     final groups = <String, List<Mistake>>{};
     for (final item in errors(color: color)) {
       groups.putIfAbsent(item.move.position, () => []).add(item);
@@ -151,20 +155,22 @@ class Insights {
     final rows = <Repeated>[];
     for (final entry in groups.entries) {
       final state = states[entry.key]!;
-      if (entry.value.length < 2 || state.overcome != overcome) continue;
+      if (state.overcome != overcome) continue;
       // O pior erro serve de exemplo; em empate, o mais recente (já vem primeiro).
       var worst = entry.value.first;
       for (final item in entry.value) {
         if (item.move.loss > worst.move.loss) worst = item;
       }
-      rows.add(Repeated(worst, reached[entry.key]!.length, entry.value.length, state));
+      // `games` está da mais recente para a mais antiga: o primeiro erro é o último visto.
+      final seen = entry.value.first.game.playedAt;
+      rows.add(Repeated(worst, reached[entry.key]!.length, entry.value.length, state, seen));
     }
     rows.sort((a, b) {
       if (a.state.score != b.state.score) return b.state.score.compareTo(a.state.score);
       if (a.errors != b.errors) return b.errors - a.errors;
       return b.example.move.loss.compareTo(a.example.move.loss);
     });
-    return rows.take(30).toList();
+    return rows;
   }
 
   /// A única lição para levar de uma partida para a próxima.
@@ -203,7 +209,8 @@ class KindRank {
 }
 
 class Repeated {
-  Repeated(this.example, this.reached, this.errors, this.state);
+  Repeated(this.example, this.reached, this.errors, this.state, this.lastSeen);
+  final DateTime lastSeen; // última vez que errou aqui
   final Mistake example;
   final int reached, errors;
   final PositionState state;

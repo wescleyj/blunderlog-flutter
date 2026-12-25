@@ -2,10 +2,12 @@
 /// sempre a mais recente que precisa. O que no computador era o banco e o worker.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dartchess/dartchess.dart' show Position;
 import 'package:flutter/foundation.dart';
 
 import 'analyzer.dart';
@@ -13,6 +15,7 @@ import 'chesscom.dart';
 import 'engine.dart';
 import 'insights.dart';
 import 'models.dart';
+import 'training.dart';
 
 const latestGames = 3; // ganham a análise mais funda
 const importLimit = 200;
@@ -52,6 +55,15 @@ class Library extends ChangeNotifier {
     _insights = null;
   }
 
+  File get _agenda => File('${_folder.path}/agenda.fsrs');
+  final Map<String, Schedule> schedule = {};
+
+  Future<void> review(String position, bool correct) async {
+    schedule[position] = reschedule(schedule[position], correct, DateTime.now().toUtc());
+    await _write(_agenda, {for (final e in schedule.entries) e.key: e.value.toJson()});
+    notifyListeners();
+  }
+
   File get _account => File('${directory.path}/conta.json');
   Directory get _root => Directory('${directory.path}/partidas');
   // Cada conta tem a sua pasta: trocar de usuário não mistura nem apaga análise.
@@ -82,7 +94,15 @@ class Library extends ChangeNotifier {
   /// Carrega as partidas da conta atual.
   Future<void> _open() async {
     _games.clear();
+    schedule.clear();
     await _folder.create(recursive: true);
+    try {
+      (jsonDecode(await _agenda.readAsString()) as Map<String, dynamic>).forEach(
+        (position, value) => schedule[position] = Schedule.fromJson(value),
+      );
+    } catch (_) {
+      // Ainda não treinou nada.
+    }
     // A versão 0.1.0 guardava tudo direto em partidas/.
     await for (final entry in _root.list()) {
       if (entry is File && entry.path.endsWith('.json')) {
@@ -170,8 +190,30 @@ class Library extends ChangeNotifier {
     return null;
   }
 
+  /// Pedidos da tela (conferir um lance), atendidos entre um lance e outro da análise.
+  final List<({Position pos, Completer<Evaluation> done})> _asked = [];
+
+  Future<Evaluation> evaluate(Position pos) {
+    final done = Completer<Evaluation>();
+    _asked.add((pos: pos, done: done));
+    analyse();
+    return done.future;
+  }
+
+  Future<void> _answerAsked(Engine engine) async {
+    while (_asked.isNotEmpty) {
+      final item = _asked.removeAt(0);
+      try {
+        item.done.complete(await engine.evaluate(item.pos, answerNodes));
+      } catch (error) {
+        item.done.completeError(error);
+        rethrow;
+      }
+    }
+  }
+
   Future<void> analyse() async {
-    if (analysing || nextJob() == null) return;
+    if (analysing || (nextJob() == null && _asked.isEmpty)) return;
     analysing = true;
     engineError = '';
     _changed();
@@ -179,18 +221,27 @@ class Library extends ChangeNotifier {
     try {
       await keepAwake?.call(true);
       engine = await startEngine();
-      for (var job = nextJob(); job != null; job = nextJob()) {
+      while (true) {
+        await _answerAsked(engine);
+        final job = nextJob();
+        if (job == null) break;
         await _analyse(job, engine);
       }
     } catch (error) {
       debugPrint('análise: $error');
       engineError = 'O Stockfish parou. Toque em Atualizar para tentar de novo.';
+      for (final item in _asked) {
+        item.done.completeError(EngineError(engineError));
+      }
+      _asked.clear();
     } finally {
       await engine?.close();
       await keepAwake?.call(false);
       analysing = false;
       currentGame = '';
       _changed();
+      // Um pedido pode ter chegado enquanto o motor fechava.
+      if (_asked.isNotEmpty) unawaited(analyse());
     }
   }
 
@@ -207,6 +258,7 @@ class Library extends ChangeNotifier {
         engine,
         effort: deep ? deepEffort : quickEffort,
         between: () async {
+          await _answerAsked(engine);
           currentMove++;
           notifyListeners();
           // Quem acabou de jogar não espera a análise funda de uma partida antiga.

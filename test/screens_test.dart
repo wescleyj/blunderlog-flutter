@@ -50,6 +50,14 @@ void main() {
     await tester.tap(find.text('Lance 1'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Você joga de brancas'), findsOneWidget);
+    await tester.tap(find.text('Não sei, mostrar'));
+    await tester.pump();
+
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
     expect(find.text('rival'), findsNWidgets(2));
@@ -60,9 +68,18 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await open(tester);
-    for (final tab in ['Última', 'Partidas']) {
+    for (final tab in ['Última', 'Flashcards', 'Partidas']) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
+      if (tab == 'Flashcards') {
+        await tester.scrollUntilVisible(
+          find.text('Começar'),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(find.text('Começar'));
+        await tester.pumpAndSettle();
+      }
     }
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
