@@ -77,4 +77,9 @@ jobs:
           BLUNDERLOG_KEYSTORE="$RUNNER_TEMP/release.jks" \
             flutter build apk --release --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk "blunderlog-$VERSION.apk"
-          gh release create "v$VERSION" "blunderlog-$VERSION.apk" --title "Blunderlog $VERSION" --generate-notes
+          # As versões 0.x saem como beta. A nota curta vem de docs/novidades/<versão>.md.
+          extra=()
+          case "$VERSION" in 0.*) extra+=(--prerelease); title="Blunderlog $VERSION (beta)";; *) title="Blunderlog $VERSION";; esac
+          notes="docs/novidades/$VERSION.md"
+          if [ -f "$notes" ]; then extra+=(--notes-file "$notes"); else extra+=(--generate-notes); fi
+          gh release create "v$VERSION" "blunderlog-$VERSION.apk" --target "$GITHUB_SHA" --title "$title" "${extra[@]}"
