@@ -1,6 +1,14 @@
 # Versões
 
-Cada merge na `main` com uma `version:` nova no `pubspec.yaml` publica um release com o APK
+## Numeração
+
+Correção sobe o último número (1.0.1, 1.0.10), funcionalidade nova sobe o do meio (1.1.0) e
+reformulação grande sobe o primeiro (2.0.0). Enquanto não estiver pronto para o dia a dia, as
+versões são 0.x e saem como beta; a primeira usável será a 1.0.0.
+
+## Publicação
+
+Cada versão leva uma nota curta em `docs/novidades/<versão>.md`. Cada merge na `main` com uma `version:` nova no `pubspec.yaml` publica um release com o APK
 (`.github/workflows/app.yml`). Para publicar, aumente os dois números, por exemplo
 `0.2.0+2`: o Android só atualiza se o número depois do `+` subir.
 
