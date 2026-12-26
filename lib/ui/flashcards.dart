@@ -62,6 +62,7 @@ class _FlashcardsState extends State<Flashcards> {
   Widget build(BuildContext context) {
     final running = cards;
     if (running != null && index < running.length) {
+      final current = index;
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
         child: Column(
@@ -88,7 +89,9 @@ class _FlashcardsState extends State<Flashcards> {
                 widget.library,
                 running[index],
                 key: ValueKey(index),
+                // Dois toques no mesmo instante não podem pular um cartão.
                 onDone: (correct) => setState(() {
+                  if (index != current) return;
                   if (correct) hits++;
                   index++;
                 }),
@@ -194,6 +197,7 @@ class _FlashcardState extends State<Flashcard> {
   }
 
   Future<void> _send(NormalMove? played) async {
+    if (checking || answer != null) return;
     final normal = played == null ? null : position.normalizeMove(played) as NormalMove;
     setState(() {
       tried = normal;
@@ -263,133 +267,151 @@ class _FlashcardState extends State<Flashcard> {
     const colors = ChessboardColorScheme.green;
     return LayoutBuilder(
       builder: (context, box) {
+        // Deitado, o tabuleiro vai para o lado: embaixo do título não sobraria altura.
+        final wide = box.maxWidth > box.maxHeight;
         // Sobra lugar para o título, o botão e um pouco do texto mesmo com a letra grande.
         final reserved = 90 + MediaQuery.textScalerOf(context).scale(110);
-        final size = [
-          box.maxWidth,
-          box.maxHeight * 0.56,
-          box.maxHeight - reserved,
-          440.0,
-        ].reduce((a, b) => a < b ? a : b).clamp(0.0, 440.0);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Você joga de ${side == Side.white ? 'brancas' : 'pretas'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              '${game.opening.isEmpty ? '' : '${game.opening}, '}lance ${move.moveNumber}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: muted),
-            ),
-            Center(
-              child: view == null
-                  ? Chessboard(
-                      size: size,
-                      controller: controller,
-                      orientation: side,
-                      settings: const ChessboardSettings(
-                        colorScheme: colors,
-                        enableCoordinates: true,
-                        autoQueenPromotion: true,
+        final size =
+            (wide
+                    ? [box.maxHeight - 8, box.maxWidth * 0.55, 440.0]
+                    : [box.maxWidth, box.maxHeight * 0.56, box.maxHeight - reserved, 440.0])
+                .reduce((a, b) => a < b ? a : b)
+                .clamp(0.0, 440.0);
+        final board = Center(
+          child: view == null
+              ? Chessboard(
+                  size: size,
+                  controller: controller,
+                  orientation: side,
+                  settings: const ChessboardSettings(
+                    colorScheme: colors,
+                    enableCoordinates: true,
+                    autoQueenPromotion: true,
+                  ),
+                  onMove: (played, {viaDragAndDrop}) => _send(played as NormalMove),
+                )
+              : StaticChessboard(
+                  size: size,
+                  orientation: side,
+                  fen: view.fen,
+                  settings: const StaticChessboardSettings(
+                    colorScheme: colors,
+                    enableCoordinates: true,
+                  ),
+                  shapes: {
+                    if (view.from != null)
+                      Arrow(
+                        color: (result!.correct || views[shown].label == 'O melhor' ? good : bad)
+                            .withValues(alpha: 0.85),
+                        orig: Square.parse(view.from!)!,
+                        dest: Square.parse(view.to!)!,
                       ),
-                      onMove: (played, {viaDragAndDrop}) => _send(played as NormalMove),
-                    )
-                  : StaticChessboard(
-                      size: size,
-                      orientation: side,
-                      fen: view.fen,
-                      settings: const StaticChessboardSettings(
-                        colorScheme: colors,
-                        enableCoordinates: true,
-                      ),
-                      shapes: {
-                        if (view.from != null)
-                          Arrow(
-                            color:
-                                (result!.correct || views[shown].label == 'O melhor' ? good : bad)
-                                    .withValues(alpha: 0.85),
-                            orig: Square.parse(view.from!)!,
-                            dest: Square.parse(view.to!)!,
-                          ),
-                      },
+                  },
+                ),
+        );
+        final header = <Widget>[
+          Text(
+            'Você joga de ${side == Side.white ? 'brancas' : 'pretas'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          Text(
+            '${game.opening.isEmpty ? '' : '${game.opening}, '}lance ${move.moveNumber}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: muted),
+          ),
+        ];
+        final below = <Widget>[
+          Expanded(
+            child: ListView(
+              key: ValueKey(result == null),
+              padding: const EdgeInsets.only(bottom: 12),
+              children: [
+                if (item.state.relapse)
+                  const Note('Recaída: você tinha corrigido esta e voltou a errar.', color: bad),
+                if (result == null) ...[
+                  const Text('Qual é o seu lance? Arraste a peça ou toque nela.'),
+                  if (checking) const Note('Conferindo…'),
+                  if (error.isNotEmpty) Note(error, color: bad),
+                  OutlinedButton(
+                    onPressed: checking ? null : () => _send(null),
+                    child: const Text('Não sei, mostrar'),
+                  ),
+                ] else ...[
+                  Text(
+                    result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
+                    style: TextStyle(
+                      color: result.correct ? good : bad,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                     ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView(
-                key: ValueKey(result == null),
-                padding: const EdgeInsets.only(bottom: 12),
-                children: [
-                  if (item.state.relapse)
-                    const Note('Recaída: você tinha corrigido esta e voltou a errar.', color: bad),
-                  if (result == null) ...[
-                    const Text('Qual é o seu lance? Arraste a peça ou toque nela.'),
-                    if (checking) const Note('Conferindo…'),
-                    if (error.isNotEmpty) Note(error, color: bad),
+                  ),
+                  Note(_headline(result), color: text),
+                  if (result.why.isNotEmpty) Text(result.why),
+                  if (result.comparison.isNotEmpty) Note(result.comparison),
+                  if (result.correct && views.length > 1)
                     OutlinedButton(
-                      onPressed: checking ? null : () => _send(null),
-                      child: const Text('Não sei, mostrar'),
-                    ),
-                  ] else ...[
-                    Text(
-                      result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
-                      style: TextStyle(
-                        color: result.correct ? good : bad,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                      onPressed: () => setState(() => shown = 1 - shown),
+                      child: Text(
+                        shown == 1
+                            ? 'Voltar ao meu lance'
+                            : (result.equal ? 'Ver o outro lance' : 'Ver o melhor lance'),
                       ),
                     ),
-                    Note(_headline(result), color: text),
-                    if (result.why.isNotEmpty) Text(result.why),
-                    if (result.comparison.isNotEmpty) Note(result.comparison),
-                    if (result.correct && views.length > 1)
-                      OutlinedButton(
-                        onPressed: () => setState(() => shown = 1 - shown),
-                        child: Text(
-                          shown == 1
-                              ? 'Voltar ao meu lance'
-                              : (result.equal ? 'Ver o outro lance' : 'Ver o melhor lance'),
-                        ),
+                  if (!result.correct && views.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          for (var i = 0; i < views.length; i++)
+                            ChoiceChip(
+                              label: Text(views[i].label),
+                              selected: i == shown,
+                              onSelected: (_) => setState(() => shown = i),
+                            ),
+                        ],
                       ),
-                    if (!result.correct && views.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            for (var i = 0; i < views.length; i++)
-                              ChoiceChip(
-                                label: Text(views[i].label),
-                                selected: i == shown,
-                                onSelected: (_) => setState(() => shown = i),
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (view != null && !result.correct) Note(view.text),
-                    Note(
-                      'Você já errou aqui ${item.errors == 1 ? '1 vez' : '${item.errors} vezes'}. '
-                      'Antes de jogar, pergunte: ${lessons[move.kind]!.question}',
                     ),
-                  ],
+                  if (view != null && !result.correct) Note(view.text),
+                  Note(
+                    'Você já errou aqui ${item.errors == 1 ? '1 vez' : '${item.errors} vezes'}. '
+                    'Antes de jogar, pergunte: ${lessons[move.kind]!.question}',
+                  ),
                 ],
+              ],
+            ),
+          ),
+          // Fora da rolagem, para estar sempre à mão.
+          if (result != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton(
+                onPressed: () => widget.onDone(result.correct),
+                child: const Text('Próxima'),
               ),
             ),
-            // Fora da rolagem, para estar sempre à mão.
-            if (result != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: FilledButton(
-                  onPressed: () => widget.onDone(result.correct),
-                  child: const Text('Próxima'),
+        ];
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              board,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [...header, ...below],
                 ),
               ),
-          ],
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...header, board, const SizedBox(height: 8), ...below],
         );
       },
     );

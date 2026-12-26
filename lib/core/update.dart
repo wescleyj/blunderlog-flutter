@@ -36,12 +36,29 @@ Future<Release?> newerRelease(String current, [http.Client? client]) async {
     // Só abrimos endereços de download deste repositório.
     for (final asset in body['assets'] as List? ?? []) {
       final url = '${(asset as Map)['browser_download_url']}';
-      if (url.startsWith('$releasesPage/download/') && url.endsWith('.apk')) {
-        best = Release(version, Uri.parse(url), noteLines('${body['body'] ?? ''}'));
+      final download = downloadFrom(url);
+      if (download != null) {
+        best = Release(version, download, noteLines('${body['body'] ?? ''}'));
       }
     }
   }
   return best;
+}
+
+/// O endereço, se for mesmo um APK dos releases deste repositório. Confere depois de
+/// interpretado: um ".." no meio levaria o navegador para outro lugar.
+Uri? downloadFrom(String url) {
+  final uri = Uri.tryParse(url);
+  final wanted = '${Uri.parse(releasesPage).path}/download/';
+  return uri != null &&
+          uri.scheme == 'https' &&
+          uri.host == 'github.com' &&
+          uri.userInfo.isEmpty &&
+          !uri.hasPort &&
+          uri.path.startsWith(wanted) &&
+          uri.path.endsWith('.apk')
+      ? uri
+      : null;
 }
 
 /// Só os itens da nota, sem a marcação.
