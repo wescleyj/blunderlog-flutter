@@ -2,6 +2,7 @@
 library;
 
 import 'diagnose.dart';
+import 'openings.dart';
 
 const lichessPrefix = 'lichess:';
 
@@ -80,7 +81,8 @@ class Game {
     timeClass: j['timeClass'],
     baseSeconds: j['baseSeconds'],
     increment: j['increment'],
-    opening: j['opening'],
+    // Partidas guardadas por versões antigas ganham o nome certo sem analisar de novo.
+    opening: openingFor(j['opening'], j['pgn']),
     playedAt: DateTime.parse(j['playedAt']),
     status: GameStatus.values.byName(j['status']),
     // Até a regra 3 a linha do melhor lance podia vir cortada, e o rótulo saía errado.

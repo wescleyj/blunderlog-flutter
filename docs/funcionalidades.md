@@ -26,6 +26,10 @@ A medida é a queda na sua chance de vitória, com a mesma régua do Lichess:
 | Erro | 10 a 14 pontos |
 | Erro grave | 15 pontos ou mais |
 
+O nome da abertura vem do Chess.com ou do Lichess, menos o do Sistema Londres, que o app reconhece
+pelos lances: d4 e Bf4 entre os quatro primeiros das brancas, sem c4, e4 nem captura com o peão d
+antes do bispo. Os sites o chamam de vários nomes ("Abertura do Peão da Dama", "Abertura Índia").
+
 Só erro e erro grave viram lição. Duas quedas ficam anotadas como imprecisão: a que só um cálculo
 muito longo enxerga (peça pendurada, ameaça ignorada, peão entregue e mate permitido contam mesmo
 assim) e a que deixa a partida ainda ganha, com 85% ou mais (perder um mate em 1 ou 2 conta mesmo
