@@ -18,7 +18,8 @@
   treinasse, e manda para o widget a cada mudança. Sem o app aberto por mais que isso, o rei
   para no último estado.
 - `android/.../KingWidget.kt` só mostra o trecho atual e marca um despertador comum (não acorda o
-  celular, sem permissão nova) para o próximo. A troca pode atrasar alguns minutos.
+  celular, sem permissão nova) para o próximo. A troca pode atrasar alguns minutos. Se o fuso do celular mudar, o widget
+  só acerta os horários quando o app for aberto.
 - A roupa é uma segunda imagem sobre o rei, na mesma pose.
 - **Convite:** uma vez, depois do primeiro dia de meta cumprida, se a tela inicial aceitar fixar
   widgets. Em Configurações há o botão a qualquer momento.

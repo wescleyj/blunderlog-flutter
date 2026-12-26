@@ -54,13 +54,16 @@ class KingWidget : AppWidgetProvider() {
             val now = System.currentTimeMillis()
             val stored = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
                 .getString("linha", null)
-            val timeline = stored?.let { JSONArray(it) } ?: JSONArray()
             var current: JSONObject? = null
             var next = 0L
-            for (i in 0 until timeline.length()) {
-                val entry = timeline.getJSONObject(i)
-                val from = entry.getLong("from")
-                if (from <= now) current = entry else { next = from; break }
+            // Um valor ruim salvo não pode derrubar o widget a cada atualização.
+            runCatching {
+                val timeline = JSONArray(stored ?: "[]")
+                for (i in 0 until timeline.length()) {
+                    val entry = timeline.getJSONObject(i)
+                    val from = entry.getLong("from")
+                    if (from <= now) current = entry else { next = from; break }
+                }
             }
             for (id in ids) {
                 val width = manager.getAppWidgetOptions(id)
@@ -78,7 +81,7 @@ class KingWidget : AppWidgetProvider() {
                 context.packageName,
                 if (small) R.layout.king_small else R.layout.king_wide,
             )
-            val mood = state?.getString("mood") ?: "waiting"
+            val mood = state?.optString("mood").orEmpty()
             val art = when (mood) {
                 "radiant" -> R.drawable.king_radiant
                 "content" -> R.drawable.king_content
@@ -102,7 +105,7 @@ class KingWidget : AppWidgetProvider() {
                 "hat_${outfit}_$angle", "drawable", context.packageName,
             )
             views.setImageViewResource(R.id.hat, hat)
-            val title = state?.getString("title") ?: "Bora revisar?"
+            val title = state?.optString("title")?.ifEmpty { null } ?: "Bora revisar?"
             views.setContentDescription(R.id.king, title)
             val streak = state?.optInt("streak") ?: 0
             val done = state?.optInt("done") ?: 0
@@ -111,7 +114,7 @@ class KingWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.subtitle, if (done >= 3) "meta feita" else "$done de 3 hoje")
             } else {
                 views.setTextViewText(R.id.title, title)
-                views.setTextViewText(R.id.subtitle, state?.getString("subtitle") ?: "0 de 3 hoje")
+                views.setTextViewText(R.id.subtitle, state?.optString("subtitle")?.ifEmpty { null } ?: "0 de 3 hoje")
                 val deadline = state?.optLong("deadline") ?: 0L
                 views.setViewVisibility(R.id.countdown, if (deadline > now) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.bars, if (deadline > now) View.GONE else View.VISIBLE)
