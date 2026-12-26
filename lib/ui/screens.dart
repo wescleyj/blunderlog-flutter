@@ -246,7 +246,7 @@ class _LessonScreenState extends State<LessonScreen> {
           ..sort((a, b) => b.move.loss.compareTo(a.move.loss));
     count = all.length;
     examples = all.take(20).toList();
-    // Só se chega aqui pelo "Como evitar": a dica já vem aberta.
+    // Quem chega quer saber como evitar: a dica já vem aberta.
     WidgetsBinding.instance.addPostFrameCallback((_) => _showTips());
   }
 
