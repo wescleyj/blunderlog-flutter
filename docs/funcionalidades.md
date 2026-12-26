@@ -27,7 +27,13 @@ A medida é a queda na sua chance de vitória, com a mesma régua do Lichess:
 | Erro grave | 15 pontos ou mais |
 
 Só erro e erro grave viram lição. Uma queda que só um cálculo muito longo enxerga, ou que deixa a
-partida ainda ganha (85% ou mais), fica anotada como imprecisão.
+partida ainda ganha (85% ou mais), fica anotada como imprecisão (peça pendurada e mate curto contam
+sempre).
+
+A chance de vitória vem da avaliação do Stockfish pela curva do Lichess. A partida é dividida em
+abertura (até o lance 10, com mais de 10 peças), final (até 6 peças além de reis e peões) e
+meio-jogo (o resto). Entre os lances quase tão bons quanto o melhor, o app ensina o que não depende
+de sacrifício nem de cálculo longo, e mostra no máximo 5 meios-lances de linha.
 
 Cada erro recebe um tipo, decidido por regras sobre o tabuleiro e a linha do Stockfish: peça
 pendurada, ameaça ignorada, peão entregue, peão de graça ignorado, material de graça ignorado,

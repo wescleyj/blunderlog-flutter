@@ -1,5 +1,4 @@
-/// O que se repete e o quanto ainda importa: o mesmo que relevance.py, insights.py,
-/// recent.py, explain.py e a parte de posições repetidas de training.py.
+/// O que se repete e o quanto ainda importa, a explicação de cada erro e as posições repetidas.
 library;
 
 import 'dart:math';

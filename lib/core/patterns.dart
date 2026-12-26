@@ -1,5 +1,4 @@
-/// Padrões: perguntas sobre como você joga, respondidas com os lances analisados. O mesmo que
-/// insights.py, conversion.py e observations.py na versão web.
+/// Padrões: perguntas sobre como você joga, respondidas com os lances analisados.
 library;
 
 import 'board.dart';

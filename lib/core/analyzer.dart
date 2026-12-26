@@ -1,4 +1,4 @@
-/// Analisa uma partida: o mesmo que backend/games/analysis.py e practical.py.
+/// Analisa uma partida e escolhe o que ensinar ao alcance de quem joga.
 library;
 
 import 'package:dartchess/dartchess.dart' hide Move;

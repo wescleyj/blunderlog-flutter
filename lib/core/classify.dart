@@ -1,6 +1,6 @@
 /// Classifica um lance ruim: gravidade, fase da partida e tipo de erro.
 ///
-/// O mesmo que backend/games/classify.py. O tipo sai de regras simples sobre a linha do
+/// O tipo sai de regras simples sobre a linha do
 /// Stockfish, na ordem do que ensina mais: mate, peça pendurada, tática sofrida, tática
 /// perdida e, sem ganho material, o tipo de posição.
 library;
