@@ -1,5 +1,5 @@
 /// Flashcards: as posições em que você mais erra, com revisão espaçada (FSRS, o mesmo do
-/// Anki) e a conferência do lance pelo Stockfish. O mesmo que training.py na versão web.
+/// Anki) e a conferência do lance pelo Stockfish.
 library;
 
 import 'package:dartchess/dartchess.dart' hide Move;
