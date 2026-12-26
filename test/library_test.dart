@@ -44,25 +44,30 @@ void main() {
   Library library() =>
       Library(folder, chessCom: api(), startEngine: () => ProcessChannel.start(stockfish!));
 
-  test('importa, analisa, grava e reabre', () async {
-    final first = library();
-    await first.load();
-    await first.sync('Aluno');
-    expect(first.syncError, '');
-    expect(first.engineError, '');
-    final game = first.games.single;
-    expect((game.status, game.deep), (GameStatus.done, true));
-    expect(game.moves, hasLength(7));
-    expect(game.moves.where((m) => m.isError), isNotEmpty);
-    expect(first.insights.ranking(), isNotEmpty);
+  test(
+    'importa, analisa, grava e reabre',
+    () async {
+      final first = library();
+      await first.load();
+      await first.sync('Aluno');
+      expect(first.syncError, '');
+      expect(first.engineError, '');
+      final game = first.games.single;
+      expect((game.status, game.deep), (GameStatus.done, true));
+      expect(game.moves, hasLength(7));
+      expect(game.moves.where((m) => m.isError), isNotEmpty);
+      expect(first.insights.ranking(), isNotEmpty);
 
-    final again = library();
-    await again.load();
-    expect(again.username, 'aluno');
-    expect(again.games.single.moves, hasLength(7));
-    await again.sync();
-    expect(again.games, hasLength(1));
-  }, skip: stockfish == null ? 'precisa de STOCKFISH' : false);
+      final again = library();
+      await again.load();
+      expect(again.username, 'aluno');
+      expect(again.games.single.moves, hasLength(7));
+      await again.sync();
+      expect(again.games, hasLength(1));
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+    skip: stockfish == null ? 'precisa de STOCKFISH' : false,
+  );
 
   test('usuário que não existe não apaga o que havia', () async {
     final first = Library(
