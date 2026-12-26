@@ -118,6 +118,25 @@ void main() {
     expect(noteLines('- só em português'), ['só em português']);
   });
 
+  test('em português, as aberturas menos comuns também saem traduzidas', () {
+    expect(openingName('Owens Defense'), 'Defesa Owen');
+    expect(openingName('Englund Gambit'), 'Gambito Englund');
+    english = true;
+    expect(openingName('Owens Defense'), 'Owens Defense');
+  });
+
+  testWidgets('os textos do próprio Flutter seguem o idioma do app', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(BlunderlogApp(_library(_temp())));
+    await tester.pumpAndSettle();
+    String paste() =>
+        MaterialLocalizations.of(tester.element(find.byType(TextField).first)).pasteButtonLabel;
+    expect(paste(), 'Colar');
+    await tester.tap(find.text('🇺🇸 English'));
+    await tester.pumpAndSettle();
+    expect(paste(), 'Paste');
+  });
+
   testWidgets('a primeira tela pergunta o idioma, com bandeira, e troca na hora', (tester) async {
     _phone(tester);
     english = true;
@@ -159,7 +178,7 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     _noPortuguese(tester, 'lição');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Flashcards'));
@@ -210,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('🇺🇸 English'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Latest game'), findsOneWidget);
     expect(find.textContaining('Loss against'), findsOneWidget);

@@ -113,5 +113,34 @@ final _fromPt = () {
   return map;
 }();
 
-/// O nome guardado, no idioma do app. O que não está na lista já está em inglês.
-String openingName(String stored) => english ? _fromPt[stored] ?? stored : stored;
+/// Famílias menos comuns, guardadas em inglês: traduzidas só na tela, para não separar partidas
+/// já importadas das novas.
+const _ptOnScreen = {
+  'Closed Sicilian Defense': 'Defesa Siciliana Fechada',
+  'Owens Defense': 'Defesa Owen',
+  'Old Indian Defense': 'Defesa Índia Antiga',
+  'Czech Defense': 'Defesa Tcheca',
+  'St George Defense': 'Defesa St. George',
+  'Englund Gambit': 'Gambito Englund',
+  'Benko Gambit': 'Gambito Benko',
+  'Budapest Gambit': 'Gambito Budapeste',
+  'Danish Gambit': 'Gambito Dinamarquês',
+  'Blackmar Diemer Gambit': 'Gambito Blackmar-Diemer',
+  'Hungarian Opening': 'Abertura Húngara',
+  'Polish Opening': 'Abertura Polonesa',
+  'Grob Opening': 'Abertura Grob',
+  'Van Geet Opening': 'Abertura Van Geet',
+  'Mieses Opening': 'Abertura Mieses',
+  'Saragossa Opening': 'Abertura Saragoça',
+  'Anderssen Opening': 'Abertura Anderssen',
+  'Kings Fianchetto Opening': 'Abertura do Fianqueto do Rei',
+  'Indian Game': 'Abertura Índia',
+  'Colle System': 'Sistema Colle',
+  'Torre Attack': 'Ataque Torre',
+  'Kings Indian Attack': 'Ataque Índio do Rei',
+  'Richter Veresov Attack': 'Ataque Richter-Veresov',
+};
+
+/// O nome guardado, no idioma do app. O que não está em nenhuma lista fica como veio.
+String openingName(String stored) =>
+    english ? _fromPt[stored] ?? stored : _ptOnScreen[stored] ?? stored;

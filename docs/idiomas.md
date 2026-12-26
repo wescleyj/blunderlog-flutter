@@ -16,7 +16,8 @@ do widget na lista do Android segue o idioma do celular.
 - O nome da abertura fica gravado em português (é o que agrupa as partidas) e é convertido na hora
   de mostrar (`openingName`).
 - O widget não traduz nada: recebe do app os textos prontos.
-- Novidades da versão (`docs/novidades/`): itens em português com `-`, e depois de `## English` os
-  itens em inglês com `*`. Versões antigas do app só leem os de `-`.
+- Novidades da versão (`docs/novidades/`): itens em português com `-`; o inglês vai recolhido
+  (`<details>`), com o título `## English` e itens com `*`, para a página de download não parecer
+  misturada. Versões antigas do app só leem os de `-`. Modelo: `docs/novidades/1.10.2.md`.
 - Os testes rodam em português (`test/flutter_test_config.dart`); `test/idioma_test.dart` passa
   pelas telas em inglês e reclama de qualquer texto em português que sobrar.

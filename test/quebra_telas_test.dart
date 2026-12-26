@@ -87,7 +87,7 @@ void main() {
     await tester.tap(row);
     await tester.tap(row, warnIfMissed: false);
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(BackButton), findsNothing);
   });
@@ -97,7 +97,7 @@ void main() {
     await tester.tap(find.byTooltip('Configurações'));
     await tester.tap(find.byTooltip('Configurações'), warnIfMissed: false);
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(BackButton), findsNothing);
   });
@@ -142,7 +142,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'outro');
     await tester.tap(find.text('Salvar contas'));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     for (var i = 0; i < 60; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
