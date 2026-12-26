@@ -43,7 +43,8 @@ class Flashcards extends StatefulWidget {
 class _FlashcardsState extends State<Flashcards> {
   late String color = widget.color;
   List<core.Repeated>? cards; // a sessão em andamento
-  int index = 0, hits = 0;
+  int index = 0, hits = 0, streak = 0;
+  bool answered = false; // o rei do fundo dá lugar ao que reage à resposta
 
   Session _session() => buildSession(
     widget.library.insights,
@@ -68,6 +69,8 @@ class _FlashcardsState extends State<Flashcards> {
         : _session().cards;
     index = 0;
     hits = 0;
+    streak = 0;
+    answered = false;
   });
 
   @override
@@ -77,6 +80,7 @@ class _FlashcardsState extends State<Flashcards> {
       final current = index;
       return KingBackdrop(
         eyes: 70,
+        show: !answered,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
           child: Column(
@@ -85,7 +89,10 @@ class _FlashcardsState extends State<Flashcards> {
                 children: [
                   IconButton(
                     tooltip: 'Sair do treino',
-                    onPressed: () => setState(() => cards = null),
+                    onPressed: () => setState(() {
+                      cards = null;
+                      answered = false;
+                    }),
                     icon: const Icon(Icons.close),
                   ),
                   Expanded(
@@ -103,11 +110,15 @@ class _FlashcardsState extends State<Flashcards> {
                   widget.library,
                   running[index],
                   key: ValueKey(index),
+                  streak: streak,
+                  onAnswer: () => setState(() => answered = true),
                   // Dois toques no mesmo instante não podem pular um cartão.
                   onDone: (correct) {
                     if (index != current) return;
                     setState(() {
                       if (correct) hits++;
+                      streak = correct ? streak + 1 : 0;
+                      answered = false;
                       index++;
                     });
                     if (index == running.length) offerKing(context, widget.library.streak);
@@ -160,7 +171,13 @@ class _FlashcardsState extends State<Flashcards> {
             child: const Text('Revisão extra'),
           ),
         const SizedBox(height: 24),
-        const KingPeek(),
+        KingPeek(
+          mood: running == null
+              ? Mood.curious
+              : (hits == running.length
+                    ? Mood.radiant
+                    : (hits * 2 >= running.length ? Mood.content : Mood.waiting)),
+        ),
       ],
     );
   }
@@ -172,7 +189,16 @@ typedef _View = ({String label, core.Step step});
 /// Um cartão: o tabuleiro fica parado (arrastar uma peça não rola a tela) e só o que vem
 /// embaixo dele rola.
 class Flashcard extends StatefulWidget {
-  const Flashcard(this.library, this.item, {super.key, required this.onDone});
+  const Flashcard(
+    this.library,
+    this.item, {
+    super.key,
+    required this.onDone,
+    this.onAnswer,
+    this.streak = 0,
+  });
+  final VoidCallback? onAnswer;
+  final int streak; // acertos seguidos antes deste cartão
   final Library library;
   final core.Repeated item;
   final ValueChanged<bool> onDone;
@@ -247,6 +273,7 @@ class _FlashcardState extends State<Flashcard> {
         shown = 0;
         checking = false;
       });
+      widget.onAnswer?.call();
     } catch (_) {
       if (!mounted) return;
       controller.updatePosition(_data(position, true), animate: false);
@@ -274,6 +301,12 @@ class _FlashcardState extends State<Flashcard> {
       if (mine['punished'] != null) (label: 'A resposta', step: mine['punished']!),
       ...better,
     ];
+  }
+
+  Mood _mood(Answer a) {
+    if (a.correct) return widget.streak >= 2 ? Mood.radiant : Mood.content;
+    if (tried == null) return Mood.waiting;
+    return widget.item.state.relapse ? Mood.annoyed : Mood.suspicious;
   }
 
   String _headline(Answer a) {
@@ -367,13 +400,20 @@ class _FlashcardState extends State<Flashcard> {
                     child: const Text('Não sei, mostrar'),
                   ),
                 ] else ...[
-                  Text(
-                    result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
-                    style: TextStyle(
-                      color: result.correct ? good : bad,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
+                          style: TextStyle(
+                            color: result.correct ? good : bad,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      KingFace(_mood(result), height: 44),
+                    ],
                   ),
                   Note(_headline(result), color: text),
                   if (result.why.isNotEmpty) Text(result.why),
