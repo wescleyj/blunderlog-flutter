@@ -116,17 +116,12 @@ void main() {
     Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Desconsiderar esta partida').first);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
+    // A tela muda na hora; a gravação em disco é conferida no teste do acervo.
+    await tester.tap(find.byTooltip('Desconsiderar esta partida').first);
     await tester.pumpAndSettle();
     expect(find.text('Desconsiderada'), findsOneWidget);
     expect(find.text('Partida desconsiderada'), findsOneWidget);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Desfazer'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
+    await tester.tap(find.text('Desfazer'));
     await tester.pumpAndSettle();
     expect(find.text('Desconsiderada'), findsNothing);
     // Deixa o aviso terminar antes de desmontar a tela.
