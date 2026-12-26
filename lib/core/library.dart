@@ -45,7 +45,7 @@ class Library extends ChangeNotifier {
   int currentMove = 0;
 
   Insights? _insights;
-  Insights get insights => _insights ??= Insights(_games.values);
+  Insights get insights => _insights ??= Insights(_games.values.where((g) => !g.ignored));
 
   List<Game> get games => _games.values.toList()..sort((a, b) => b.playedAt.compareTo(a.playedAt));
   Game? game(String id) => _games[id];
@@ -55,22 +55,35 @@ class Library extends ChangeNotifier {
   final Set<String> _wanted = {};
   int get window => _windows[username] ?? firstWindow;
 
-  /// As partidas em que a análise mexe, da mais recente para a mais antiga.
-  List<Game> get _scope => [
-    for (final (i, game) in games.indexed)
-      if (i < window || _wanted.contains(game.id)) game,
-  ];
+  /// As que valem para as lições, da mais recente para a mais antiga.
+  List<Game> get counted => games.where((g) => !g.ignored).toList();
+
+  /// As partidas em que a análise mexe: as da janela e as que a pessoa pediu.
+  List<Game> get _scope {
+    final recent = {for (final g in counted.take(window)) g.id};
+    return games.where((g) => recent.contains(g.id) || _wanted.contains(g.id)).toList();
+  }
 
   /// Vai ser analisada (ou está sendo); as outras esperam alguém pedir.
   bool queued(String id) => _scope.any((g) => g.id == id);
   int get waiting => _scope.where((g) => g.status == GameStatus.pending).length;
   int get scopeSize => _scope.where((g) => g.status != GameStatus.skipped).length;
-  int get older => games.skip(window).where((g) => g.status == GameStatus.pending).length;
+  int get older => counted.skip(window).where((g) => g.status == GameStatus.pending).length;
 
   Future<void> analyseOlder() async {
     _windows[username] = window + firstWindow;
     notifyListeners();
     await _saveAccount();
+    await analyse();
+  }
+
+  Future<void> setIgnored(String id, bool ignored) async {
+    final game = _games[id];
+    if (game == null) return;
+    game.ignored = ignored;
+    _changed();
+    await _write(_file(game), game.toJson());
+    // Saindo uma das recentes, outra entra no lugar dela.
     await analyse();
   }
 
@@ -217,7 +230,7 @@ class Library extends ChangeNotifier {
 
   /// A mais recente que precisa de algo: análise rápida, ou a funda se for das últimas.
   Game? nextJob() {
-    final latest = games.take(latestGames).toSet();
+    final latest = counted.take(latestGames).toSet();
     for (final game in _scope) {
       if (game.status == GameStatus.pending) return game;
       if (game.status == GameStatus.done && !game.deep && latest.contains(game)) return game;
@@ -315,6 +328,7 @@ class Library extends ChangeNotifier {
     }
     copy.deep = deep;
     if (account != username || !_games.containsKey(job.id)) return; // trocou de conta
+    copy.ignored = _games[job.id]!.ignored; // pode ter mudado durante a análise
     _games[job.id] = copy;
     await _write(_file(copy), copy.toJson());
     _changed();

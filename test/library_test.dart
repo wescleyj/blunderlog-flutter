@@ -139,4 +139,22 @@ void main() {
     await library.analyseOlder();
     expect((library.window, library.older), (60, 0));
   });
+
+  test('partida desconsiderada sai das lições, fica marcada e dá para voltar', () async {
+    final folder = Directory.systemTemp.createTempSync('blunderlog');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final library = Library(folder, startEngine: () => throw StateError('sem motor'));
+    await library.load();
+    library.username = 'aluno';
+    Directory('${folder.path}/partidas/aluno').createSync(recursive: true);
+    final game = played(1, true);
+    library.addForTest(game);
+    expect(library.insights.ranking(), isNotEmpty);
+    await library.setIgnored(game.id, true);
+    expect(library.insights.ranking(), isEmpty);
+    expect(library.games.single.ignored, isTrue);
+    expect(Game.fromJson(library.games.single.toJson()).ignored, isTrue);
+    await library.setIgnored(game.id, false);
+    expect(library.insights.ranking(), isNotEmpty);
+  });
 }

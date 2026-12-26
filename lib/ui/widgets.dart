@@ -199,6 +199,9 @@ class GameRow extends StatelessWidget {
   final bool running, queued;
 
   Widget _errors() {
+    if (game.ignored) {
+      return const Text('Desconsiderada', style: TextStyle(color: muted, fontSize: 13));
+    }
     if (game.status != GameStatus.done) {
       final label = switch (game.status) {
         GameStatus.skipped => 'Curta demais',

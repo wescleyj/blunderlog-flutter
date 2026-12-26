@@ -255,18 +255,35 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 }
 
-class Games extends StatelessWidget {
+class Games extends StatefulWidget {
   const Games(this.library, {super.key});
   final Library library;
 
   @override
+  State<Games> createState() => _GamesState();
+}
+
+class _GamesState extends State<Games> {
+  String color = '';
+
+  @override
   Widget build(BuildContext context) {
-    final games = library.games;
+    final library = widget.library;
+    final games = library.games.where((g) => color.isEmpty || g.color == color).toList();
     return ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: games.length + 1 + (library.older > 0 ? 1 : 0),
       itemBuilder: (context, i) {
-        if (i == 0) return SyncStatus(library);
+        if (i == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
+              SyncStatus(library),
+              if (games.isEmpty) const Note('Nenhuma partida com esse filtro.'),
+            ],
+          );
+        }
         if (i > games.length) {
           final more = library.older < firstWindow ? library.older : firstWindow;
           return TextButton(
@@ -321,13 +338,25 @@ class GameBody extends StatelessWidget {
       if (game == null) {
         return const Center(child: Text('Partida não encontrada.'));
       }
-      final takeaway = game.status == GameStatus.done ? library.insights.takeaway(game) : null;
+      final takeaway = game.status == GameStatus.done && !game.ignored
+          ? library.insights.takeaway(game)
+          : null;
       final mistakes = game.moves.where((m) => m.isError).toList();
       return ListView(
         padding: const EdgeInsets.all(12),
         children: [
           if (title) Heading('${resultLabel[game.result]} contra ${game.opponent}'),
           Note('${game.opening.isEmpty ? '' : '${game.opening}, '}${when(game.playedAt)}'),
+          if (game.ignored)
+            const Note('Desconsiderada: não conta nas lições nem nos flashcards.', color: warn),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => library.setIgnored(id, !game.ignored),
+              icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 18),
+              label: Text(game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida'),
+            ),
+          ),
           if (game.status == GameStatus.pending) ...[
             Note(
               library.currentGame == id

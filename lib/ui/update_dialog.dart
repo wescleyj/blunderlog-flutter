@@ -1,0 +1,54 @@
+/// O aviso de versão nova que aparece ao abrir o app.
+library;
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/update.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// A versão mais nova que a instalada, se a pessoa ainda não disse "Depois" para ela.
+/// [skipped] guarda essa versão. Sem internet, ou com o GitHub fora do ar, não é nada.
+Future<Release?> pendingUpdate(File skipped, [Future<Release?> Function()? find]) async {
+  try {
+    final release =
+        await (find ?? () async => newerRelease((await PackageInfo.fromPlatform()).version))();
+    if (release == null) return null;
+    if (await skipped.exists() && await skipped.readAsString() == release.version) return null;
+    return release;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> offerUpdate(BuildContext context, Release release, File skipped) async {
+  final update = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text('Versão ${release.version} disponível'),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in release.notes) Text('• $line'),
+          const SizedBox(height: 12),
+          const Note(installHint, color: muted),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Depois')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Atualizar')),
+      ],
+    ),
+  );
+  if (update == true) {
+    await launchUrl(release.download, mode: LaunchMode.externalApplication);
+  } else if (update == false) {
+    // Tocar fora só fecha: o aviso volta na próxima vez.
+    await skipped.writeAsString(release.version);
+  }
+}
