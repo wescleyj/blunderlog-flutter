@@ -89,6 +89,8 @@ você pedir. Se for errado, mostra o porquê. A revisão é espaçada (algoritmo
 um bloco para cada coisa que vai mal (fase, peça pendurada, pressa, relógio, aberturas, brancas ou
 pretas, partidas ganhas que escaparam, como você perde) e a evolução por mês. O que vai bem, ou ainda
 não tem partidas suficientes, fica numa linha no fim. Toque em qualquer um para ver os números.
+Os blocos contam só as partidas recentes (30, ou quantas você escolheu); a evolução usa todo o
+histórico.
 
 **Última.** A partida mais recente, em um gráfico da sua chance de vencer. As linhas tracejadas
 separam abertura, meio-jogo e final. Os pontos marcam as maiores viradas (no máximo cinco): círculo

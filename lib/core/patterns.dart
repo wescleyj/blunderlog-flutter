@@ -90,12 +90,14 @@ List<Bar> _rates(
   ];
 }
 
-/// [games] são as analisadas, da mais antiga à mais recente ou o contrário: tanto faz.
-List<Question> patterns(Iterable<Game> games, {String color = ''}) {
-  final chosen = [
-    for (final g in games)
-      if (color.isEmpty || g.color == color) g,
-  ]..sort((a, b) => a.playedAt.compareTo(b.playedAt));
+/// [games] são as analisadas, em qualquer ordem. As respostas olham as [recent] mais
+/// recentes, para as partidas antigas não esconderem o que mudou; só a evolução usa todas.
+List<Question> patterns(Iterable<Game> games, {String color = '', int? recent}) {
+  final all = games.toList()..sort((a, b) => a.playedAt.compareTo(b.playedAt));
+  bool wanted(Game g) => color.isEmpty || g.color == color;
+  // A janela vale antes da cor, como nas lições.
+  final skip = recent == null || all.length <= recent ? 0 : all.length - recent;
+  final chosen = all.skip(skip).where(wanted).toList();
   if (chosen.isEmpty) return const [];
   final moves = [for (final g in chosen) ...g.moves];
   return [
@@ -107,7 +109,7 @@ List<Question> patterns(Iterable<Game> games, {String color = ''}) {
     if (color.isEmpty) _color(chosen),
     _conversion(chosen),
     ?_endings(chosen),
-    _progress(chosen),
+    _progress(all.where(wanted).toList()),
   ];
 }
 
@@ -583,8 +585,8 @@ Question _color(List<Game> games) {
     answer,
     advice,
     tr(
-      'Vitórias em cada cor, entre as partidas analisadas. Empate não conta como vitória.',
-      'Wins with each color, among analysed games. A draw does not count as a win.',
+      'Vitórias em cada cor, nas partidas recentes. Empate não conta como vitória.',
+      'Wins with each color, in your recent games. A draw does not count as a win.',
     ),
     items,
     percent: true,

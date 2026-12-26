@@ -57,7 +57,8 @@ class _PatternsState extends State<Patterns> {
 
   @override
   Widget build(BuildContext context) {
-    final questions = patterns(widget.library.insights.games, color: color);
+    final insights = widget.library.insights;
+    final questions = patterns(insights.games, color: color, recent: insights.recentGames);
     final worst = widget.library.insights.ranking(color: color).firstOrNull;
     final progress = questions.where((q) => q.key == 'progress').firstOrNull;
     final pieces = questions.where((q) => q.key == 'pieces').firstOrNull;
