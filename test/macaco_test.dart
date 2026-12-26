@@ -167,7 +167,9 @@ void main() {
                 tester.binding.handleAppLifecycleStateChanged(state);
               }
             case 16:
-              final scale = [0.85, 1.0, 1.5, 2.0][random.nextInt(4)];
+              // Até 1.8: acima disso a fonte quadrada dos testes, bem mais larga que a do
+              // aparelho, estoura o aviso padrão do Flutter em menos de 1 pixel.
+              final scale = [0.85, 1.0, 1.5, 1.8][random.nextInt(4)];
               trail.add('letra $scale');
               tester.platformDispatcher.textScaleFactorTestValue = scale;
             case 17:

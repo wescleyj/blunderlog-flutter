@@ -80,11 +80,13 @@ class Insights {
     });
   }
 
-  Iterable<Mistake> errors({String color = '', String kind = ''}) sync* {
+  Iterable<Mistake> errors({String color = '', String kind = '', String phase = ''}) sync* {
     for (final game in games) {
       if (color.isNotEmpty && game.color != color) continue;
       for (final move in game.moves) {
-        if (move.isError && (kind.isEmpty || move.kind == kind)) {
+        if (move.isError &&
+            (kind.isEmpty || move.kind == kind) &&
+            (phase.isEmpty || move.phase == phase)) {
           yield (game: game, move: move);
         }
       }
@@ -92,14 +94,14 @@ class Insights {
   }
 
   /// Tipos de erro, do que mais importa hoje ao que menos importa.
-  List<KindRank> ranking({String color = ''}) {
+  List<KindRank> ranking({String color = '', String phase = ''}) {
     final order = <Game, int>{};
     for (final game in games) {
       if (color.isEmpty || game.color == color) order[game] = order.length;
     }
     final totals = <String, KindRank>{};
     final seen = <String, Set<int>>{}; // em que partidas (0 é a mais recente) o tipo apareceu
-    for (final (:game, :move) in errors(color: color)) {
+    for (final (:game, :move) in errors(color: color, phase: phase)) {
       if (vagueKinds.contains(move.kind)) continue;
       final row = totals.putIfAbsent(move.kind, () => KindRank(move.kind));
       row.count++;
@@ -146,13 +148,16 @@ class Insights {
   }
 
   /// Posições em que o jogador já errou mais de uma vez: o puxão de orelha.
-  List<Repeated> repeated({String color = '', bool overcome = false}) =>
-      groups(color: color, overcome: overcome).where((r) => r.errors >= 2).take(30).toList();
+  List<Repeated> repeated({String color = '', String phase = '', bool overcome = false}) => groups(
+    color: color,
+    phase: phase,
+    overcome: overcome,
+  ).where((r) => r.errors >= 2).take(30).toList();
 
   /// Uma linha por posição com erro, das que mais importam hoje às que menos importam.
-  List<Repeated> groups({String color = '', bool overcome = false}) {
+  List<Repeated> groups({String color = '', String phase = '', bool overcome = false}) {
     final groups = <String, List<Mistake>>{};
-    for (final item in errors(color: color)) {
+    for (final item in errors(color: color, phase: phase)) {
       groups.putIfAbsent(item.move.position, () => []).add(item);
     }
     final reached = <String, Set<Game>>{};

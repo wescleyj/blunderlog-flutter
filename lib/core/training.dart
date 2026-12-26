@@ -51,8 +51,9 @@ Session buildSession(
   DateTime now, {
   String color = '',
   String kind = '',
+  String phase = '',
 }) {
-  var rows = insights.groups(color: color);
+  var rows = insights.groups(color: color, phase: phase);
   if (kind.isNotEmpty) {
     final wanted = {for (final item in insights.errors(kind: kind)) item.move.position};
     rows = rows.where((r) => wanted.contains(r.example.move.position)).toList();

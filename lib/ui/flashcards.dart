@@ -16,23 +16,23 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class TrainScreen extends StatelessWidget {
-  const TrainScreen(this.library, this.kind, this.color, {super.key});
+  const TrainScreen(this.library, this.kind, this.color, {super.key, this.phase = ''});
   final Library library;
-  final String kind, color;
+  final String kind, color, phase;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(lessons[kind]!.title)),
+    appBar: AppBar(title: Text(lessons[kind]?.title ?? phaseNames[phase] ?? 'Treino')),
     body: SafeArea(
-      child: Flashcards(library, kind: kind, color: color),
+      child: Flashcards(library, kind: kind, color: color, phase: phase),
     ),
   );
 }
 
 class Flashcards extends StatefulWidget {
-  const Flashcards(this.library, {super.key, this.kind = '', this.color = ''});
+  const Flashcards(this.library, {super.key, this.kind = '', this.color = '', this.phase = ''});
   final Library library;
-  final String kind, color;
+  final String kind, color, phase;
 
   @override
   State<Flashcards> createState() => _FlashcardsState();
@@ -49,6 +49,7 @@ class _FlashcardsState extends State<Flashcards> {
     DateTime.now().toUtc(),
     color: color,
     kind: widget.kind,
+    phase: widget.phase,
   );
 
   void _start() => setState(() {
