@@ -127,6 +127,47 @@ OUTFITS = {
                  fill(rect(-13, -19, 26, 3.5, 1.7), GOLD), line("M0,-30v-4", 1.4, WHITE),
                  line("M-8,-34h16", 2.6, GOLD)],
 }
+OUTFITS.update({
+    "summer": [fill("M-11,-19Q-10,-32 2,-31Q12,-30 12,-19Z", RED), fill(rect(2, -22, 18, 4, 2), RED),
+               circle(0, -31, 2, WHITE)],
+    "flower": [circle(9, -24, 3.4, PINK), circle(15, -21, 3.4, PINK), circle(13, -15, 3.4, PINK),
+               circle(6, -15, 3.4, PINK), circle(4, -21, 3.4, PINK), circle(9.5, -19, 3, GOLD)],
+    "book": [fill("M7,3Q12,0 16,3Q20,0 25,3v11Q20,11 16,14Q12,11 7,14Z", BLUE),
+             line("M16,3v11", 1.2, WHITE)],
+    "tie": [fill("M-3.5,4h7l-1.8,3.5l3.3,10l-5,6l-5,-6l3.3,-10z", BLUE)],
+    "winter": [fill("M-11,-17Q-11,-33 0,-33Q11,-33 11,-17Z", BLUE), fill(rect(-12.5, -20, 25, 5, 2.5), WHITE),
+               circle(0, -33, 3.6, WHITE), line("M-9,6Q0,10 9,6", 4, RED), line("M5,8l4,9", 4, RED)],
+    "spring": [circle(-10, -17, 3.6, PINK), circle(-4, -20, 3.6, GOLD), circle(3, -20.5, 3.6, PURPLE),
+               circle(10, -17, 3.6, PINK), circle(-10, -17, 1.2, GOLD), circle(-4, -20, 1.2, WHITE),
+               circle(3, -20.5, 1.2, WHITE), circle(10, -17, 1.2, GOLD),
+               fill("M-15,-15q3,-5 7,-1q-4,3 -7,1z", GREEN), fill("M15,-15q-3,-5 -7,-1q4,3 7,1z", GREEN)],
+    "halloween": [fill("M-6,-22L4,-36L9,-27L7,-22Z", PURPLE), fill("M-17,-18Q0,-26 17,-18Q0,-14 -17,-18Z", PURPLE),
+                  line("M-7,-21Q1,-24 9,-21", 2.4, AMBER)],
+    "music": [line("M-13,-8Q-14,-30 0,-30Q14,-30 13,-8", 2.6, PURPLE),
+              fill(rect(-16.5, -12, 6, 10, 3), PURPLE), fill(rect(10.5, -12, 6, 10, 3), PURPLE),
+              circle(20, -22, 2.2, GOLD), line("M22,-22v-9l4,2", 1.4, GOLD)],
+    "secret": [fill(rect(-9.5, -10.5, 8.5, 6, 2.5), BLUE), fill(rect(1, -10.5, 8.5, 6, 2.5), BLUE),
+               line("M-1.5,-8.5h3", 1.4, BLUE), line("M-7,-9l2,-0.5M3.5,-9l2,-0.5", 1, WHITE),
+               fill("M0,-1.5Q-4,-4 -8,1Q-4,3.5 0,0.5Q4,3.5 8,1Q4,-4 0,-1.5Z", PURPLE)],
+})
+
+
+def heart(x, y, s, color):
+    return fill(f"M{x},{y}c{-s},{-s} {-3 * s},{s} 0,{3 * s}c{3 * s},{-2 * s} {s},{-4 * s} 0,{-3 * s}z", color)
+
+
+# Visitas raras, no canto de baixo à direita, fora do caminho do rei (coordenadas do quadro).
+SURPRISES = {
+    "queen": [circle(82, 52, 2, GOLD), fill("M76,62l-2,-8l5,4l3,-6l3,6l5,-4l-2,8z", GOLD),
+              fill("M76,62Q82,59 88,62L86,72H78Z", PINK), fill(rect(75.5, 72, 13, 3.5, 1.7), PINK),
+              eye(80, 65, .9), eye(84, 65, .9), circle(82, 68.3, 1, RED),
+              heart(73, 52, 1.6, RED), heart(69, 43, 1, RED)],
+    "knight": [fill("M78,75v-6q0,-5 5,-8q-3,1 -6,3l-3,-3q2,-5 8,-9l1,-4l3,4q6,2 6,11v12z", BLUE),
+               eye(83, 57, 1.1)],
+    "pawn": [circle(82, 61, 4.6, AMBER), fill("M79,65h6l3,10h-12z", AMBER), eye(80.4, 60, .8), eye(83.6, 60, .8),
+             line("M80.2,62.8q1.8,1.8 3.6,0", .9), line("M87,68l3,-9", 1.2, GREY),
+             fill("M90,59l-7,-3l7,-3z", GREEN)],
+}
 # Roupas de hora do dia só aparecem com os humores que existem antes do meio-dia.
 EARLY = ("radiant", "content", "waiting", "fallen")
 LIMITED = {"night": EARLY, "morning": EARLY,
@@ -202,9 +243,12 @@ NAMES = {"": ("Sem roupa", "resto do tempo"), "morning": ("Manhã", "6h às 12h"
          "night": ("Madrugada", "0h às 6h"), "scarf": ("Cachecol", "30+ dias seguidos"),
          "santa": ("Natal", "dezembro"), "newyear": ("Ano Novo", "31/12 e 1/1"),
          "carnival": ("Carnaval", "sáb. a ter."), "easter": ("Páscoa", "sex. a dom."),
-         "labor": ("Trabalhador", "1/5"), "junina": ("São João", "20 a 24/6"),
+         "labor": ("Trabalhador", "1/5"), "junina": ("São João", "13 a 30/6"),
          "chess": ("Dia do Xadrez", "20/7"), "student": ("Estudante", "11/8"),
-         "children": ("Crianças", "12/10")}
+         "children": ("Crianças", "12/10"), "summer": ("Verão", "10/1 a 10/2"),
+         "flower": ("Mulher", "8/3"), "book": ("Livro", "23/4"), "tie": ("Pais", "2º dom. ago."),
+         "winter": ("Inverno", "1 a 19/7"), "spring": ("Primavera", "22 a 30/9"),
+         "halloween": ("Halloween", "25 a 31/10"), "music": ("Música", "22/11")}
 HEADS = ["Radiante", "Contente", "Esperando", "Impaciente", "Irritado", "Furioso", "Tombado"]
 
 
@@ -231,6 +275,9 @@ def main():
             if wears(outfit, mood):
                 layer = frame(mood, [], drawing, [])
                 (RES / f"drawable/hat_{outfit}_{ANGLE[mood]}.xml").write_text(layer)
+    for name, drawing in SURPRISES.items():
+        layer = frame("content", [], [], drawing)
+        (RES / f"drawable/egg_{name}.xml").write_text(layer)
     from playwright.sync_api import sync_playwright
 
     (RES / "drawable-nodpi").mkdir(exist_ok=True)

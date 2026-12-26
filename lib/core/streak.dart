@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -60,6 +61,9 @@ class Streak extends ChangeNotifier {
   String _seenDay = '';
   final Set<String> _seen = {};
 
+  /// Sorteia as datas secretas de cada aparelho.
+  int seed = 0;
+
   /// Revisões por dia (chave `aaaa-mm-dd`, no horário do celular).
   final Map<String, int> days = {};
 
@@ -78,8 +82,13 @@ class Streak extends ChangeNotifier {
       focus = json['focus'] != false;
       _seenDay = json['seenDay'] is String ? json['seenDay'] as String : '';
       if (json['seen'] is List) _seen.addAll((json['seen'] as List).whereType<String>());
+      if (json['seed'] is int) seed = json['seed'] as int;
     } catch (_) {
       // Ainda não treinou nada.
+    }
+    if (seed == 0) {
+      seed = 1 + Random().nextInt(1 << 30);
+      await _save();
     }
     notifyListeners();
   }
@@ -92,6 +101,7 @@ class Streak extends ChangeNotifier {
     if (f == null) return Future.value();
     final text = jsonEncode({
       'days': days,
+      'seed': seed,
       'invited': invited,
       'goal': goal,
       'goalChosen': goalChosen,
@@ -227,7 +237,8 @@ class Streak extends ChangeNotifier {
   Map<String, Object> _entry(DateTime t, KingState state) => {
     'from': t.millisecondsSinceEpoch,
     'mood': state.mood.name,
-    'outfit': outfitAt(t, state.streak),
+    'outfit': outfitAt(t, state.streak, seed: seed),
+    'surprise': surpriseAt(t, seed),
     'title': state.title,
     'subtitle': state.subtitle,
     'streak': state.streak,
