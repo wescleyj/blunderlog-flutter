@@ -22,7 +22,7 @@ aparelhos dos últimos anos). Não existe versão para iPhone.
 
 1. Toque aqui: **[abrir a página de versões](../../releases)**.
 2. Na versão do alto da lista, procure a parte chamada **Assets** e toque no arquivo que termina em **`.apk`**
-   (por exemplo, `blunderlog-0.2.0.apk`). Os outros arquivos não interessam.
+   (por exemplo, `blunderlog-1.8.0.apk`). Os outros arquivos não interessam.
 3. Se o navegador avisar que o arquivo pode ser perigoso, toque em **Baixar mesmo assim**. O
    aviso aparece para qualquer app que não vem da Play Store.
 4. Quando o download terminar, toque em **Abrir** (ou abra o arquivo na pasta *Downloads*).
