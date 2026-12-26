@@ -10,6 +10,7 @@ celular. Não precisa de cadastro, senha nem de computador.
   <img src="docs/imagens/1-licoes.png" width="200" alt="Lista dos seus pontos fracos">
   <img src="docs/imagens/5-ultima-partida.png" width="200" alt="Análise da última partida">
   <img src="docs/imagens/6-flashcards.png" width="200" alt="Flashcard com uma posição para jogar">
+  <img src="docs/imagens/8-padroes.png" width="200" alt="Padrões: como você joga">
 </p>
 
 *As imagens usam partidas de exemplo.*
@@ -62,6 +63,9 @@ manhã, a madrugada, 30 dias seguidos e datas como Carnaval, Páscoa e Natal.
 Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do adversário e o que
 era melhor.
 
+Explicação completa: [O que o Blunderlog faz](docs/funcionalidades.md). Novidades de cada versão:
+[releases](../../releases).
+
 ## Atualizar ou trocar de conta
 
 Quando sai uma versão nova, o app avisa ao abrir: toque em **Atualizar** para baixar o APK pelo
@@ -74,6 +78,7 @@ Toque na engrenagem no alto da tela.
 - **Procurar atualização**: se houver versão nova, o botão abre o download no seu navegador.
   Toque no arquivo baixado para instalar por cima; as suas análises continuam. O app não
   instala nada sozinho.
+- **Modo econômico**: a análise esquenta menos o celular e demora mais.
 - **Trocar de conta**: digite outro usuário. As partidas de cada conta ficam separadas.
 
 ## Perguntas comuns
@@ -93,7 +98,7 @@ Toque no botão de atualizar no alto da tela um pouco depois.
 
 ## Para quem programa
 
-App em Flutter 3.50. O Stockfish roda no aparelho pelo
+App em Flutter 3.50. Como se comporta por dentro e o que foi testado: [docs/seguranca.md](docs/seguranca.md). O Stockfish roda no aparelho pelo
 [multistockfish](https://github.com/lichess-org/dart-multistockfish).
 
 | Pasta | Conteúdo |

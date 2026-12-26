@@ -129,7 +129,7 @@ class _HomeState extends State<Home> {
           Fold(
             key: ValueKey(row.kind),
             title: lessons[row.kind]!.title,
-            aside: row.relapse ? 'Voltou' : '${row.recent}×',
+            aside: row.relapse ? 'Retrocedeu' : '${row.recent}×',
             meter: row.recent / most,
             alert: row.relapse,
             children: [
@@ -153,7 +153,9 @@ class _HomeState extends State<Home> {
         if (repeated.isNotEmpty)
           Fold(
             title: 'Posições repetidas',
-            aside: relapses > 0 ? '$relapses voltou' : '${repeated.length}',
+            aside: relapses > 0
+                ? '$relapses ${relapses == 1 ? 'retrocedeu' : 'retrocederam'}'
+                : '${repeated.length}',
             alert: relapses > 0,
             children: [for (final r in repeated) _position(context, r)],
           ),
@@ -171,8 +173,8 @@ class _HomeState extends State<Home> {
     contentPadding: EdgeInsets.zero,
     title: Text('${r.example.game.opening}, lance ${r.example.move.moveNumber}'),
     subtitle: Text(
-      '${r.state.relapse ? 'Recaída, ' : ''}errou ${r.errors} de ${r.reached}',
-      style: TextStyle(color: r.state.relapse ? bad : muted),
+      '${r.state.relapse ? 'Retrocedeu, ' : ''}errou ${r.errors} de ${r.reached}',
+      style: const TextStyle(color: muted),
     ),
     onTap: () => _open(context, PositionScreen(r)),
   );
@@ -433,7 +435,7 @@ class GameBody extends StatelessWidget {
             ),
           if (takeaway != null) ...[
             const Heading('Para a próxima'),
-            if (takeaway.relapse) const Note('Recaída: este erro tinha sumido', color: bad),
+            if (takeaway.relapse) const Note('Retrocedeu: este erro tinha sumido'),
             Note(takeaway.lesson.question, color: warn),
             Fold(
               title: takeaway.lesson.title,

@@ -352,7 +352,7 @@ class _FlashcardState extends State<Flashcard> {
               padding: const EdgeInsets.only(bottom: 12),
               children: [
                 if (item.state.relapse)
-                  const Note('Recaída: você tinha corrigido esta e voltou a errar.', color: bad),
+                  const Note('Retrocedeu: você tinha corrigido esta e errou de novo.'),
                 if (result == null) ...[
                   const Text('Qual é o seu lance? Arraste a peça ou toque nela.'),
                   if (checking) const Note('Conferindo…'),

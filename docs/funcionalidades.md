@@ -1,0 +1,71 @@
+# O que o Blunderlog faz
+
+A ideia: em vez de mostrar a análise de uma partida e esquecer, o app junta os erros de muitas
+partidas suas, aponta os que mais se repetem e ajuda a treiná-los. Tudo é calculado no celular.
+
+## Importação e análise
+
+- Você informa só o usuário do Chess.com. O app baixa as partidas públicas (até 200) e, ao abrir,
+  busca as novas.
+- O Stockfish roda no aparelho. Só as **30 partidas mais recentes** são analisadas; as antigas,
+  quando você pede (no fim da aba Partidas ou dentro da partida).
+- As 3 últimas ganham uma segunda passada, mais funda.
+- Partidas com menos de 5 lances de cada lado são puladas.
+
+## O que conta como erro
+
+A medida é a queda na sua chance de vitória, com a mesma régua do Lichess:
+
+| Nome | Queda |
+|---|---|
+| Imprecisão | 5 a 9 pontos |
+| Erro | 10 a 14 pontos |
+| Erro grave | 15 pontos ou mais |
+
+Só erro e erro grave viram lição. Uma queda que só um cálculo muito longo enxerga, ou que deixa a
+partida ainda ganha (85% ou mais), fica anotada como imprecisão.
+
+Cada erro recebe um tipo, decidido por regras sobre o tabuleiro e a linha do Stockfish: peça
+pendurada, ameaça ignorada, peão entregue, peão de graça ignorado, material de graça ignorado,
+ataque duplo sofrido, tática sofrida, tática perdida, mate permitido, mate perdido, rei
+enfraquecido, abertura mal conduzida, final mal conduzido e lance sem plano (este último aparece
+na partida, mas não entra nos pontos fracos).
+
+## O que pesa mais
+
+A ordem segue o seu momento, não o total da história: erros recentes pesam mais; um erro que você
+parou de cometer perde peso até sair da lista; um erro já superado que volta sobe para o topo,
+marcado como **Retrocedeu**.
+
+## As abas
+
+**Lições.** Pontos fracos e posições em que você já errou mais de uma vez, com filtro por cor e por
+parte da partida (abertura, meio-jogo, final). "Como evitar" abre os exemplos no tabuleiro, com os
+botões Antes, Seu lance, Castigo e Melhor; o "i" no alto traz o que não fazer, o que fazer e a
+pergunta para se fazer durante o jogo. "Treinar" abre os flashcards daquele erro.
+
+**Flashcards.** Posições das suas partidas em sessões de até 10. Você joga o lance no tabuleiro e o
+Stockfish confere: está certo se perder menos de 5 pontos de chance de vitória, mesmo não sendo o
+primeiro lance do motor. Se o seu lance for bom, a explicação é sobre ele e o melhor só aparece se
+você pedir. Se for errado, mostra o porquê. A revisão é espaçada (algoritmo FSRS, o do Anki).
+
+**Padrões.** Respostas curtas sobre como você joga: em que fase erra mais, que peça pendura, se a
+pressa ou o relógio pesam, em quais aberturas perde vantagem, brancas ou pretas, se deixa escapar
+partidas ganhas, como costuma perder e se está melhorando. Toque para ver os números.
+
+**Última.** A partida mais recente, lance a lance, e a lição para a próxima.
+
+**Partidas.** O histórico, com a contagem de erros e filtro por cor. O botão na linha desconsidera
+uma partida (por exemplo, a que você abandonou por uma emergência); dá para desfazer.
+
+## Configurações e atualização
+
+- Trocar de usuário (as partidas de cada conta ficam separadas).
+- Modo econômico: o motor usa menos núcleos, esquenta menos e demora mais.
+- Atualização: o app avisa quando há versão nova e abre o APK no navegador. Quem instala é o
+  Android; o app não pede permissão para instalar nada.
+
+## Privacidade
+
+A única permissão é internet, usada com o Chess.com e o GitHub. Partidas e análises ficam no
+aparelho e não entram no backup do Android. Detalhes em [seguranca.md](seguranca.md).
