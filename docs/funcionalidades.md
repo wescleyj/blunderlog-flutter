@@ -56,7 +56,12 @@ você pedir. Se for errado, mostra o porquê. A revisão é espaçada (algoritmo
 pressa ou o relógio pesam, em quais aberturas perde vantagem, brancas ou pretas, se deixa escapar
 partidas ganhas, como costuma perder e se está melhorando. Toque para ver os números.
 
-**Última.** A partida mais recente, lance a lance, e a lição para a próxima.
+**Última.** A partida mais recente, em um gráfico da sua chance de vencer. As linhas tracejadas
+separam abertura, meio-jogo e final. Os pontos marcam as maiores viradas (no máximo cinco): círculo
+vermelho para erro seu, losango amarelo para erro do oponente, com a informação se você aproveitou.
+Toque num ponto, ou em qualquer lugar da curva, e o tabuleiro vai àquele lance; nos seus erros dá
+para ver a posição, o seu lance, o castigo e o que era melhor. Abre na sua pior virada. A mesma
+tela aparece ao abrir uma partida em **Partidas**.
 
 **Partidas.** O histórico, com a contagem de erros e filtro por cor. O botão na linha desconsidera
 uma partida (por exemplo, a que você abandonou por uma emergência); dá para desfazer.

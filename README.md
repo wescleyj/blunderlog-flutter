@@ -48,7 +48,7 @@ foi publicada.
 | **Lições** | Os seus pontos fracos, do que mais pesa hoje ao que menos pesa, e como evitar cada um. |
 | **Flashcards** | Posições das suas partidas para você jogar o lance certo, com revisão espaçada. |
 | **Padrões** | Como você joga: fase, peças, relógio, aberturas, partidas ganhas e evolução. |
-| **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
+| **Última** | A partida mais recente num gráfico: toque onde a chance virou e veja o lance no tabuleiro. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
 O lance que o app ensina é sempre aprovado pelo Stockfish. Quando há mais de um, a rede
