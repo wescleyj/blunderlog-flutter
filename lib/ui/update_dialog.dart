@@ -41,13 +41,18 @@ Future<void> offerUpdate(BuildContext context, Release release, File skipped) as
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final line in release.notes) Text('• $line'),
-          const SizedBox(height: 12),
-          const Note(installHint, color: muted),
+          const SizedBox(height: Gap.m),
+          const Note(installHint),
         ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Depois')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Atualizar')),
+        // Na linha dos botões, só a largura do texto.
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Atualizar'),
+        ),
       ],
     ),
   );

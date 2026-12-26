@@ -88,6 +88,7 @@ Toque na engrenagem no alto da tela.
 - **Procurar atualização**: se houver versão nova, o botão abre o download no seu navegador.
   Toque no arquivo baixado para instalar por cima; as suas análises continuam. O app não
   instala nada sozinho.
+- **Alto contraste**: fundo preto, letras mais claras e blocos contornados. Vem desligado.
 - **Modo econômico**: a análise esquenta menos o celular e demora mais.
 - **Trocar de conta**: digite outro usuário. As partidas de cada conta ficam separadas.
 
@@ -127,6 +128,7 @@ flutter build apk --release --target-platform android-arm64
 A compilação baixa a rede neural de `tests.stockfishchess.org`. Publicação de versões e
 assinatura: [docs/versoes.md](docs/versoes.md).
 Sequência, widget do rei e convite: [docs/rei.md](docs/rei.md).
+Cantos, espaços, letra e cores das telas: [docs/visual.md](docs/visual.md).
 
 ## Licença
 
