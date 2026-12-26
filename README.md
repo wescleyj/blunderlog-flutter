@@ -38,6 +38,9 @@ aparelhos dos últimos anos). Não existe versão para iPhone.
    vez pode demorar bastante: deixe o app aberto e, de preferência, o celular na tomada.
 3. Já dá para usar enquanto ele analisa.
 
+O app fala inglês e português. A primeira tela pergunta qual, com a bandeira; dá para trocar
+depois em Configurações (Language · Idioma).
+
 Na primeira vez, o rei apresenta o app em alguns passos para você tocar e experimentar. Pode
 pular quando quiser e rever depois em Configurações.
 

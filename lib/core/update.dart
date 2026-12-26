@@ -6,6 +6,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'l10n.dart';
+
 const repository = 'wescleyj/blunderlog-flutter';
 const releasesPage = 'https://github.com/$repository/releases';
 
@@ -61,16 +63,25 @@ Uri? downloadFrom(String url) {
       : null;
 }
 
-/// Só os itens da nota, sem a marcação.
-List<String> noteLines(String body) => [
-  for (final line in body.split('\n'))
-    if (line.trimLeft().startsWith('- ')) line.trim().substring(2).replaceAll(RegExp(r'[*`]'), ''),
-].take(4).toList();
+/// Só os itens da nota, sem a marcação. Depois de "## English" vêm os mesmos itens em inglês,
+/// marcados com "*": as versões antigas do app só leem os de "-" e não os misturam.
+List<String> noteLines(String body) {
+  final parts = body.split(RegExp(r'^## English\s*$', multiLine: true));
+  final chosen = english && parts.length > 1 ? parts[1] : parts[0];
+  return [
+    for (final line in chosen.split('\n'))
+      if (line.trimLeft().startsWith('- ') || line.trimLeft().startsWith('* '))
+        line.trim().substring(2).replaceAll(RegExp(r'[*`]'), ''),
+  ].take(4).toList();
+}
 
 /// O que dizer antes de mandar a pessoa para o navegador.
-const installHint =
-    'Depois do download, toque no arquivo e confirme. Na primeira vez o Android pede para '
-    'deixar o navegador instalar: é uma vez só. Suas partidas continuam no app.';
+String get installHint => tr(
+  'Depois do download, toque no arquivo e confirme. Na primeira vez o Android pede para '
+      'deixar o navegador instalar: é uma vez só. Suas partidas continuam no app.',
+  'After the download, tap the file and confirm. The first time, Android asks you to let the '
+      'browser install it: only once. Your games stay in the app.',
+);
 
 bool isNewer(String version, String current) {
   List<int> parts(String v) => [for (final p in v.split('.')) int.tryParse(p) ?? 0];

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'chesscom.dart';
+import 'l10n.dart';
 import 'models.dart';
 import 'openings.dart';
 import 'pgn.dart';
@@ -49,18 +50,41 @@ class Lichess {
           .get(url, headers: {'User-Agent': _userAgent, 'Accept': 'application/x-ndjson'})
           .timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw SiteError('Não consegui falar com o Lichess. Tente de novo.');
+      throw SiteError(
+        tr(
+          'Não consegui falar com o Lichess. Tente de novo.',
+          "Couldn't reach Lichess. Try again.",
+        ),
+      );
     }
-    if (response.statusCode == 404) throw SiteError('O Lichess não encontrou esse usuário.');
+    if (response.statusCode == 404)
+      throw SiteError(
+        tr('O Lichess não encontrou esse usuário.', "Lichess couldn't find that user."),
+      );
     // O Lichess pede um minuto de espera: melhor avisar que prender a importação.
     if (response.statusCode == 429) {
-      throw SiteError('O Lichess limitou as requisições. Tente de novo em um minuto.');
+      throw SiteError(
+        tr(
+          'O Lichess limitou as requisições. Tente de novo em um minuto.',
+          "Lichess is rate limiting. Try again in a minute.",
+        ),
+      );
     }
     if (response.statusCode >= 400) {
-      throw SiteError('O Lichess respondeu com erro ${response.statusCode}.');
+      throw SiteError(
+        tr(
+          'O Lichess respondeu com erro ${response.statusCode}.',
+          'Lichess returned error ${response.statusCode}.',
+        ),
+      );
     }
     if (response.bodyBytes.length > _maxBytes) {
-      throw SiteError('O Lichess respondeu mais do que o app aceita.');
+      throw SiteError(
+        tr(
+          'O Lichess respondeu mais do que o app aceita.',
+          "Lichess sent more than the app accepts.",
+        ),
+      );
     }
     // Uma partida por linha.
     final found = <Game>[];
@@ -81,7 +105,10 @@ class Lichess {
       if (game != null) found.add(game);
       if (found.length >= limit) break;
     }
-    if (lines > 0 && !readable) throw SiteError('O Lichess respondeu algo que não entendi.');
+    if (lines > 0 && !readable)
+      throw SiteError(
+        tr('O Lichess respondeu algo que não entendi.', "Lichess sent a reply I couldn't read."),
+      );
     return found;
   }
 }
@@ -102,7 +129,7 @@ Game? normalizeLichess(Object? raw, String username) {
     final white = players['white'] as Map, black = players['black'] as Map;
     // Contra o computador do site não entra, como no Chess.com.
     if (white['aiLevel'] != null || black['aiLevel'] != null) return null;
-    String name(Map side) => '${(side['user'] as Map?)?['name'] ?? 'Anônimo'}';
+    String name(Map side) => '${(side['user'] as Map?)?['name'] ?? tr('Anônimo', 'Anonymous')}';
     final mine = username.toLowerCase();
     final isWhite = name(white).toLowerCase() == mine;
     if (!isWhite && name(black).toLowerCase() != mine) return null;

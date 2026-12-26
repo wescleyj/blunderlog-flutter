@@ -1,5 +1,8 @@
-/// Nome da família da abertura, em português quando há um nome consagrado.
+/// Nome da família da abertura. Fica guardado em português quando há um nome consagrado (é o que
+/// junta partidas na mesma abertura) e volta ao inglês só na hora de mostrar.
 library;
+
+import 'l10n.dart';
 
 const _pt = {
   'Sicilian Defense': 'Defesa Siciliana',
@@ -80,3 +83,35 @@ String familyFromName(String name) {
   final family = _familyEnd.firstMatch(plain)?[1] ?? plain;
   return _pt[family] ?? family;
 }
+
+/// Grafias que o nome em inglês pede e o endereço do site não traz.
+const _spelling = {
+  'Defesa Caro-Kann': 'Caro-Kann Defense',
+  'Defesa Alekhine': "Alekhine's Defense",
+  'Defesa Petrov': "Petrov's Defense",
+  'Defesa Índia do Rei': "King's Indian Defense",
+  'Defesa Índia da Dama': "Queen's Indian Defense",
+  'Defesa Nimzoíndia': 'Nimzo-Indian Defense',
+  'Defesa Semieslava': 'Semi-Slav Defense',
+  'Ruy López': 'Ruy Lopez',
+  'Abertura do Bispo': "Bishop's Opening",
+  'Gambito do Rei': "King's Gambit",
+  'Gambito da Dama': "Queen's Gambit",
+  'Abertura do Peão da Dama': "Queen's Pawn Opening",
+  'Abertura do Peão do Rei': "King's Pawn Opening",
+  'Abertura do Cavalo do Rei': "King's Knight Opening",
+  'Abertura Bird': "Bird's Opening",
+  'Ataque Nimzowitsch-Larsen': 'Nimzowitsch-Larsen Attack',
+  "Abertura Van 't Kruijs": "Van 't Kruijs Opening",
+};
+
+final _fromPt = () {
+  final map = {..._spelling};
+  for (final e in _pt.entries) {
+    map.putIfAbsent(e.value, () => e.key);
+  }
+  return map;
+}();
+
+/// O nome guardado, no idioma do app. O que não está na lista já está em inglês.
+String openingName(String stored) => english ? _fromPt[stored] ?? stored : stored;

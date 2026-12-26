@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/board.dart';
 import '../core/insights.dart';
+import '../core/l10n.dart';
 import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/patterns.dart';
@@ -14,8 +15,33 @@ import 'screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _months = [
-  'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez', //
+const _monthsPt = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez', //
+];
+const _monthsEn = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec', //
 ];
 
 class Patterns extends StatefulWidget {
@@ -59,14 +85,20 @@ class _PatternsState extends State<Patterns> {
         ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
         SyncStatus(widget.library),
         if (questions.isEmpty)
-          const Note('Os padrões aparecem depois que suas partidas forem analisadas.')
+          Note(
+            tr(
+              'Os padrões aparecem depois que suas partidas forem analisadas.',
+              'Patterns show up after your games are analysed.',
+            ),
+          )
         else
           const SizedBox(height: Gap.s),
         if (worst != null) _hero(context, worst, named ? pieces : null),
         ..._grid(context, tiles),
         if (progress?.tile != null) _evolution(context, progress!),
-        if (fine.isNotEmpty) _quiet(context, Icons.check, fine, 'sem problema'),
-        if (waiting.isNotEmpty) _quiet(context, Icons.more_horiz, waiting, 'juntando dados'),
+        if (fine.isNotEmpty) _quiet(context, Icons.check, fine, tr('sem problema', 'no problem')),
+        if (waiting.isNotEmpty)
+          _quiet(context, Icons.more_horiz, waiting, tr('juntando dados', 'gathering data')),
       ],
     );
   }
@@ -94,14 +126,19 @@ class _PatternsState extends State<Patterns> {
   /// O erro que mais pesa hoje: o mesmo primeiro lugar das Lições.
   Widget _hero(BuildContext context, KindRank worst, Question? pieces) {
     var title = lessons[worst.kind]!.title;
-    var caption = worst.count == 1 ? '1 vez nas suas partidas' : '${worst.count} vezes';
+    var caption = worst.count == 1
+        ? tr('1 vez nas suas partidas', '1 time in your games')
+        : tr('${worst.count} vezes', '${worst.count} times');
     if (pieces != null) {
       final top = pieces.items.first;
       final feminine = names.values.any((n) => n.$2 && n.$1 == top.label.toLowerCase());
-      title = '${top.label} pendurad${feminine ? 'a' : 'o'}';
+      title = tr(
+        '${top.label} pendurad${feminine ? 'a' : 'o'}',
+        'Hanging ${top.label.toLowerCase()}',
+      );
       caption = pieces.tile!.caption.replaceFirst(
-        RegExp(r'vez(es)?$'),
-        'peças que você deixou soltas',
+        RegExp(tr(r'vez(es)?$', r'times$')),
+        tr('peças que você deixou soltas', 'pieces you left loose'),
       );
     }
     final mood = worst.relapse
@@ -116,7 +153,7 @@ class _PatternsState extends State<Patterns> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _head(context, 'O que mais te custa'),
+          _head(context, tr('O que mais te custa', 'What costs you most')),
           Row(
             children: [
               Expanded(
@@ -140,7 +177,10 @@ class _PatternsState extends State<Patterns> {
             ],
           ),
           const SizedBox(height: 10),
-          FilledButton(onPressed: () => _train(context, worst.kind), child: const Text('Treinar')),
+          FilledButton(
+            onPressed: () => _train(context, worst.kind),
+            child: Text(tr('Treinar', 'Practice')),
+          ),
         ],
       ),
     );
@@ -249,7 +289,7 @@ class _PatternsState extends State<Patterns> {
                 borderRadius: BorderRadius.circular(Corner.tiny),
               ),
             ),
-            small(month == null ? item.label : _months[month - 1]),
+            small(month == null ? item.label : tr(_monthsPt[month - 1], _monthsEn[month - 1])),
           ],
         ),
       ),
@@ -260,7 +300,7 @@ class _PatternsState extends State<Patterns> {
   Widget _quiet(BuildContext context, IconData icon, List<Question> list, String status) {
     final titles = [for (final (i, q) in list.indexed) i == 0 ? q.title : q.title.toLowerCase()];
     final last = titles.removeLast();
-    final subject = titles.isEmpty ? last : '${titles.join(', ')} e $last';
+    final subject = titles.isEmpty ? last : '${titles.join(', ')} ${tr('e', 'and')} $last';
     return InkWell(
       onTap: () => _details(context, list),
       child: ConstrainedBox(
@@ -348,7 +388,7 @@ class _PatternsState extends State<Patterns> {
             Navigator.of(context).pop();
             if (mounted) _train(this.context, q.trainKind, phase: q.trainPhase);
           },
-          child: const Text('Treinar'),
+          child: Text(tr('Treinar', 'Practice')),
         ),
       Note(q.how),
     ];

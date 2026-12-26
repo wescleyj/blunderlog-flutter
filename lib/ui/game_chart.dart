@@ -8,6 +8,7 @@ import 'package:dartchess/dartchess.dart' hide Move;
 import 'package:flutter/material.dart';
 
 import '../core/board.dart' show sanPt;
+import '../core/l10n.dart';
 import '../core/lessons.dart';
 import '../core/models.dart';
 import '../core/swings.dart';
@@ -78,7 +79,10 @@ class _GameChartState extends State<GameChart> {
       children: [
         LayoutBuilder(
           builder: (context, box) => Semantics(
-            label: 'Chance de vencer ao longo da partida. Toque para ver um lance.',
+            label: tr(
+              'Chance de vencer ao longo da partida. Toque para ver um lance.',
+              'Winning chance over the game. Tap to see a move.',
+            ),
             child: GestureDetector(
               key: const Key('curva'),
               behavior: HitTestBehavior.opaque,
@@ -142,8 +146,11 @@ class _GameChartState extends State<GameChart> {
             swing.used ? Mood.content : Mood.impatient,
             Text(
               swing.used
-                  ? 'Erro do oponente: você aproveitou'
-                  : 'Erro do oponente: você deixou passar',
+                  ? tr('Erro do oponente: você aproveitou', "Opponent's mistake: you used it")
+                  : tr(
+                      'Erro do oponente: você deixou passar',
+                      "Opponent's mistake: you let it pass",
+                    ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: swing.used ? context.colors.good : context.colors.warn,
@@ -205,8 +212,8 @@ class _Legend extends StatelessWidget {
         alignment: WrapAlignment.center,
         spacing: 16,
         children: [
-          item('seu erro', context.colors.bad, round: true),
-          item('erro do oponente', context.colors.warn, round: false),
+          item(tr('seu erro', 'your mistake'), context.colors.bad, round: true),
+          item(tr('erro do oponente', "opponent's mistake"), context.colors.warn, round: false),
         ],
       ),
     );
@@ -238,7 +245,7 @@ class _Curve extends CustomPainter {
     canvas.drawLine(Offset(0, middle), Offset(size.width, middle), Paint()..color = colors.raised);
 
     var from = 0.0;
-    var name = 'Abertura';
+    var name = phaseNames['opening']!;
     void label(double start, double end) {
       final painter = TextPainter(
         text: TextSpan(

@@ -9,16 +9,38 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/insights.dart' as core;
+import '../core/l10n.dart';
 import '../core/library.dart';
 import '../core/models.dart';
 import 'theme.dart';
 
-const resultLabel = {'win': 'Vitória', 'loss': 'Derrota', 'draw': 'Empate'};
+Map<String, String> get resultLabel => {
+  'win': tr('Vitória', 'Win'),
+  'loss': tr('Derrota', 'Loss'),
+  'draw': tr('Empate', 'Draw'),
+};
+
+const _monthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec', //
+];
 
 String when(DateTime value) {
   final d = value.toLocal();
   String two(int n) => '$n'.padLeft(2, '0');
-  return '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
+  // Em inglês o mês vai por extenso: 03/04 quer dizer coisas diferentes em cada país.
+  final day = tr('${two(d.day)}/${two(d.month)}', '${_monthNames[d.month - 1]} ${d.day}');
+  return '$day ${two(d.hour)}:${two(d.minute)}';
 }
 
 /// Abre no navegador. Um aparelho sem navegador, ou que recuse, recebe um aviso.
@@ -31,7 +53,9 @@ Future<void> openOutside(BuildContext context, Uri address) async {
     // Cai no aviso abaixo.
   }
   if (!opened) {
-    messenger?.showSnackBar(const SnackBar(content: Text('Não consegui abrir o navegador.')));
+    messenger?.showSnackBar(
+      SnackBar(content: Text(tr('Não consegui abrir o navegador.', "Couldn't open the browser."))),
+    );
   }
 }
 
@@ -140,10 +164,10 @@ class Tally extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: Text.rich(
               TextSpan(
-                text: 'Errou ',
+                text: tr('Errou ', 'Missed '),
                 children: [
                   TextSpan(
-                    text: '$errors de $reached',
+                    text: tr('$errors de $reached', '$errors of $reached'),
                     style: TextStyle(
                       color: context.colors.bad,
                       fontSize: 17,
@@ -177,17 +201,21 @@ class ColorTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SegmentedButton<String>(
     showSelectedIcon: false,
-    segments: const [
-      ButtonSegment(value: '', label: Text('Todas')),
-      ButtonSegment(value: 'white', label: Text('Brancas')),
-      ButtonSegment(value: 'black', label: Text('Pretas')),
+    segments: [
+      ButtonSegment(value: '', label: Text(tr('Todas', 'All'))),
+      ButtonSegment(value: 'white', label: Text(tr('Brancas', 'White'))),
+      ButtonSegment(value: 'black', label: Text(tr('Pretas', 'Black'))),
     ],
     selected: {value},
     onSelectionChanged: (s) => onChanged(s.first),
   );
 }
 
-const phaseNames = {'opening': 'Abertura', 'middlegame': 'Meio-jogo', 'endgame': 'Final'};
+Map<String, String> get phaseNames => {
+  'opening': tr('Abertura', 'Opening'),
+  'middlegame': tr('Meio-jogo', 'Middlegame'),
+  'endgame': tr('Final', 'Endgame'),
+};
 
 /// Em que parte da partida. Quebra em duas linhas com a letra grande.
 class PhaseChips extends StatelessWidget {
@@ -200,11 +228,12 @@ class PhaseChips extends StatelessWidget {
     alignment: WrapAlignment.center,
     spacing: 4,
     children: [
-      for (final entry in {'': 'Tudo', ...phaseNames}.entries)
+      for (final entry in {'': tr('Tudo', 'Any'), ...phaseNames}.entries)
         ChoiceChip(
           label: Text(entry.value),
           showCheckmark: false,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+          // "Middlegame" é comprido: sem a folga, os quatro cabem numa linha só.
+          labelPadding: EdgeInsets.symmetric(horizontal: english ? 0 : 2),
           selected: value == entry.key,
           onSelected: (_) => onChanged(entry.key),
         ),
@@ -262,32 +291,32 @@ class GameRow extends StatelessWidget {
 
   Widget _errors(Palette c) {
     if (game.ignored) {
-      return Text('Desconsiderada', style: TextStyle(color: c.muted, fontSize: 13));
+      return Text(tr('Desconsiderada', 'Ignored'), style: TextStyle(color: c.muted, fontSize: 13));
     }
     if (game.status != GameStatus.done) {
       final label = switch (game.status) {
-        GameStatus.skipped => 'Curta demais',
-        GameStatus.failed => 'Falhou',
+        GameStatus.skipped => tr('Curta demais', 'Too short'),
+        GameStatus.failed => tr('Falhou', 'Failed'),
         _ =>
           running
-              ? 'Analisando…'
+              ? tr('Analisando…', 'Analysing…')
               : queued
-              ? 'Na fila'
-              : 'Não analisada',
+              ? tr('Na fila', 'Queued')
+              : tr('Não analisada', 'Not analysed'),
       };
       return Text(label, style: TextStyle(color: c.muted, fontSize: 13));
     }
     final blunders = game.count('blunder'), mistakes = game.count('mistake');
     final slips = game.count('inaccuracy');
     if (blunders + mistakes + slips == 0) {
-      return Text('Sem erros', style: TextStyle(color: c.good, fontSize: 13));
+      return Text(tr('Sem erros', 'No errors'), style: TextStyle(color: c.good, fontSize: 13));
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (blunders > 0) Badge2(blunders, c.bad, 'erros graves'),
-        if (mistakes > 0) Badge2(mistakes, c.warn, 'erros'),
-        if (slips > 0) Badge2(slips, c.raised, 'imprecisões'),
+        if (blunders > 0) Badge2(blunders, c.bad, tr('erros graves', 'blunders')),
+        if (mistakes > 0) Badge2(mistakes, c.warn, tr('erros', 'mistakes')),
+        if (slips > 0) Badge2(slips, c.raised, tr('imprecisões', 'inaccuracies')),
       ],
     );
   }
@@ -328,7 +357,9 @@ class GameRow extends StatelessWidget {
         subtitle: Row(
           children: [
             Semantics(
-              label: game.color == 'white' ? 'de brancas' : 'de pretas',
+              label: game.color == 'white'
+                  ? tr('de brancas', 'as White')
+                  : tr('de pretas', 'as Black'),
               child: Container(
                 width: 11,
                 height: 11,
@@ -361,7 +392,9 @@ class GameRow extends StatelessWidget {
                   // Afastado das contagens, para não ser tocado sem querer.
                   const SizedBox(width: Gap.s),
                   IconButton(
-                    tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
+                    tooltip: game.ignored
+                        ? tr('Voltar a considerar', 'Count it again')
+                        : tr('Desconsiderar esta partida', 'Ignore this game'),
                     icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 20, color: c.muted),
                     onPressed: onIgnore,
                   ),
@@ -383,26 +416,25 @@ class Walkthrough extends StatefulWidget {
 }
 
 class _WalkthroughState extends State<Walkthrough> {
-  late List<core.Step> steps = core.steps(widget.move);
   int index = 1; // começa no seu lance
 
   @override
   void didUpdateWidget(Walkthrough old) {
     super.didUpdateWidget(old);
     if (old.move.fen != widget.move.fen || old.move.uci != widget.move.uci) {
-      steps = core.steps(widget.move);
       index = 1;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final steps = core.steps(widget.move); // na hora, para sair no idioma atual
     final step = steps[index];
-    const names = {
-      'before': 'Antes',
-      'played': 'Seu lance',
-      'punished': 'Castigo',
-      'better': 'Melhor',
+    final names = {
+      'before': tr('Antes', 'Before'),
+      'played': tr('Seu lance', 'Your move'),
+      'punished': tr('Castigo', 'Punishment'),
+      'better': tr('Melhor', 'Best'),
     };
     final label = names[step.key]!;
     final game = widget.game;
@@ -475,13 +507,16 @@ class _WalkthroughState extends State<Walkthrough> {
           children: [
             Flexible(
               child: Text(
-                'Lance ${widget.move.moveNumber} contra ${game.opponent}',
+                tr(
+                  'Lance ${widget.move.moveNumber} contra ${game.opponent}',
+                  'Move ${widget.move.moveNumber} against ${game.opponent}',
+                ),
                 style: TextStyle(color: context.colors.muted, fontSize: 13),
               ),
             ),
             if (game.url.isNotEmpty)
               IconButton(
-                tooltip: 'Abrir a partida no ${game.site}',
+                tooltip: tr('Abrir a partida no ${game.site}', 'Open the game on ${game.site}'),
                 iconSize: 18,
                 icon: const Icon(Icons.open_in_new),
                 onPressed: () => openOutside(context, Uri.parse(game.url)),
@@ -504,22 +539,56 @@ class SyncStatus extends StatelessWidget {
     children: [
       for (final message in [library.syncError, library.engineError])
         if (message.isNotEmpty) Note(message, color: context.colors.bad),
-      if (library.importing) const Note('Buscando partidas…'),
+      if (library.importing) Note(tr('Buscando partidas…', 'Fetching games…')),
       if (library.analysing && library.waiting > 0) ...[
         Note(
-          '${library.waiting} na fila. '
-          'Deixe o app aberto.',
+          tr(
+            '${library.waiting} na fila. Deixe o app aberto.',
+            '${library.waiting} queued. Keep the app open.',
+          ),
         ),
         LinearProgressIndicator(
           value: 1 - library.waiting / library.scopeSize.clamp(library.waiting, 1 << 30),
         ),
-        Note('Lance ${library.currentMove} da partida atual'),
+        Note(_move()),
       ] else if (library.analysing && library.deepening) ...[
-        const Note('Revisando a fundo as últimas partidas. Deixe o app aberto.'),
+        Note(
+          tr(
+            'Revisando a fundo as últimas partidas. Deixe o app aberto.',
+            'Taking a deeper look at your latest games. Keep the app open.',
+          ),
+        ),
         const LinearProgressIndicator(),
-        Note('Lance ${library.currentMove} da partida atual'),
+        Note(_move()),
       ] else if (library.finished && !library.analysing && !library.importing)
-        const Note('Análise concluída. O motor está desligado.'),
+        Note(tr('Análise concluída. O motor está desligado.', 'Analysis done. The engine is off.')),
+    ],
+  );
+
+  String _move() => tr(
+    'Lance ${library.currentMove} da partida atual',
+    'Move ${library.currentMove} of the current game',
+  );
+}
+
+/// A escolha do idioma, cada um com a sua bandeira e escrito nele mesmo: quem não lê o idioma
+/// atual ainda acha o seu.
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker(this.library, {super.key});
+  final Library library;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 8,
+    children: [
+      for (final (on, label) in const [(true, '🇺🇸 English'), (false, '🇧🇷 Português')])
+        ChoiceChip(
+          label: Text(label),
+          showCheckmark: false,
+          selected: english == on,
+          onSelected: (_) => library.setEnglish(on),
+        ),
     ],
   );
 }
@@ -549,8 +618,8 @@ class AccountFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      _field(chessCom, 'Usuário no Chess.com', 25, TextInputAction.next),
-      _field(lichess, 'Usuário no Lichess', 30, TextInputAction.go),
+      _field(chessCom, tr('Usuário no Chess.com', 'Chess.com username'), 25, TextInputAction.next),
+      _field(lichess, tr('Usuário no Lichess', 'Lichess username'), 30, TextInputAction.go),
     ],
   );
 }
