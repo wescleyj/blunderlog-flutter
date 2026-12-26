@@ -180,25 +180,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('o rei pergunta a meta uma vez, com 3 já marcado', (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final library = Library(Directory.systemTemp, startEngine: () => throw StateError('sem motor'))
-      ..username = 'aluno'
-      ..lastSync = DateTime.now().toUtc();
-    await tester.pumpWidget(BlunderlogApp(library, askGoal: true));
-    await tester.pumpAndSettle();
-    expect(find.text('Quantos erros você quer rever por dia?'), findsOneWidget);
-    await tester.tap(find.text('10'));
-    await tester.tap(find.text('Pronto'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
-    expect(library.streak.goal, 10);
-    expect(find.text('Quantos erros você quer rever por dia?'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('um rei por tela: o do fundo dá lugar à reação da resposta', (tester) async {
     await open(tester);
     Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);

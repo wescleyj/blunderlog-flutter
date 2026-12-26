@@ -86,6 +86,16 @@ desconsidera a partida (dá para desfazer). Embaixo, **Para a próxima** abre a 
 **Partidas.** O histórico, com a contagem de erros e filtro por cor. O botão na linha desconsidera
 uma partida (por exemplo, a que você abandonou por uma emergência); dá para desfazer.
 
+## Tutorial
+
+Na primeira abertura depois de a conta entrar (inclusive para quem atualizou o app), o rei mostra
+o app em 5 passos curtos, com toque de verdade: abrir uma lição, rever a dica no "i", jogar um
+flashcard de um lance, conhecer o menu e escolher a meta do dia. Os exemplos são inventados e não
+entram nas suas estatísticas nem na sequência.
+
+"Pular tutorial" está em todos os passos; quem pula fica com a meta de 3 por dia. Dá para rever em
+Configurações. O código está em `lib/ui/tutorial.dart`.
+
 ## Configurações e atualização
 
 - Trocar de usuário (as partidas de cada conta ficam separadas).

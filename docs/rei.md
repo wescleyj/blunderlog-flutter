@@ -4,7 +4,7 @@
 
 - **O que conta:** cada erro revisto vale 1, seja um flashcard respondido (certo ou errado) ou um
   erro seu aberto na curva de uma partida (o mesmo erro, na curva, uma vez por dia).
-- **Sequência:** basta 1 no dia. **Meta:** 3, 5, 10, 15 ou 20, escolhida na primeira abertura e
+- **Sequência:** basta 1 no dia. **Meta:** 3, 5, 10, 15 ou 20, escolhida no fim do tutorial da primeira abertura e
   em Configurações; mudar a meta não altera os dias passados. Sem nada vencido, há a "Revisão
   extra".
 - A sequência é da pessoa, não da conta do Chess.com. Fica em `sequencia.json`, no aparelho.
