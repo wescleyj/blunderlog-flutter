@@ -17,6 +17,9 @@ const candidateCount = 4;
 /// Nós por posição: (primeira olhada, segunda olhada nos lances suspeitos).
 typedef Effort = (int, int);
 
+/// A chance de uma pessoa fazer cada lance, dadas as posições da partida até aqui (ver maia.dart).
+typedef Human = Future<Map<String, double>> Function(List<Position> history);
+
 /// No celular: menos nós que no computador, para a análise não levar a noite toda.
 const Effort quickEffort = (100000, 400000);
 const Effort deepEffort = (400000, 1500000);
@@ -27,6 +30,7 @@ Future<void> analyzeGame(
   Engine engine, {
   required Effort effort,
   Future<void> Function()? between,
+  Human? human,
 }) async {
   final List<PlayedMove> played;
   try {
@@ -45,13 +49,27 @@ Future<void> analyzeGame(
   for (final item in played) {
     if (item.pos.turn != me) continue;
     await between?.call();
-    moves.add(await analyzeMove(item, engine, effort));
+    moves.add(
+      await analyzeMove(
+        item,
+        engine,
+        effort,
+        human: human,
+        history: [for (final earlier in played.take(item.ply + 1)) earlier.pos],
+      ),
+    );
   }
   game.moves = moves;
   game.status = GameStatus.done;
 }
 
-Future<Move> analyzeMove(PlayedMove item, Engine engine, Effort effort) async {
+Future<Move> analyzeMove(
+  PlayedMove item,
+  Engine engine,
+  Effort effort, {
+  Human? human,
+  List<Position> history = const [],
+}) async {
   final (nodes, deep) = effort;
   final pos = item.pos;
   final me = pos.turn;
@@ -79,7 +97,7 @@ Future<Move> analyzeMove(PlayedMove item, Engine engine, Effort effort) async {
   var shown = before;
   double? shallow;
   if (loss >= teachFloor) {
-    shown = await recommend(engine, pos, before, deep, uci);
+    shown = await recommend(engine, pos, before, deep, uci, human: human, history: history);
     shallow = await shallowLoss(engine, pos, after);
   }
   final raw = (
@@ -107,13 +125,16 @@ Future<double> shallowLoss(Engine engine, Position pos, Position after) async {
 }
 
 /// O lance a ensinar: tão bom quanto o melhor (até 5 pontos) e o mais fácil de enxergar.
+/// Com [human], o mais fácil é o que uma pessoa mais faria; sem ele, vale a busca rasa.
 Future<Evaluation> recommend(
   Engine engine,
   Position pos,
   Evaluation best,
   int nodes,
-  String played,
-) async {
+  String played, {
+  Human? human,
+  List<Position> history = const [],
+}) async {
   final me = pos.turn;
   final close = [
     for (final option in await engine.candidates(pos, nodes, candidateCount))
@@ -125,6 +146,14 @@ Future<Evaluation> recommend(
         option,
   ];
   if (close.length < 2) return close.isEmpty ? best : close.first;
+
+  if (human != null) {
+    final chances = await human(history.isEmpty ? [pos] : history);
+    double chance(Evaluation option) =>
+        chances[uciOf(pos, parseUci(pos, option.line.first)!)] ?? 0;
+    // No empate fica o que vem antes, que é o melhor para o motor.
+    return close.reduce((a, b) => chance(b) > chance(a) ? b : a);
+  }
 
   // Sem sacrifício primeiro; depois o que a busca rasa já aprova; no empate, o do motor.
   Evaluation? chosen;

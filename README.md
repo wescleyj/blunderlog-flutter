@@ -51,6 +51,9 @@ foi publicada.
 | **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
+O lance que o app ensina é sempre aprovado pelo Stockfish. Quando há mais de um, a rede
+[Maia](docs/maia.md) escolhe o que uma pessoa mais provavelmente faria.
+
 Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do adversário e o que
 era melhor.
 
@@ -112,6 +115,7 @@ assinatura: [docs/versoes.md](docs/versoes.md).
 
 [GPL-3.0](LICENSE). O app inclui o [Stockfish](https://stockfishchess.org) e as bibliotecas
 [dartchess](https://github.com/lichess-org/dartchess) e
-[chessground](https://github.com/lichess-org/flutter-chessground), todos GPL-3.0.
+[chessground](https://github.com/lichess-org/flutter-chessground), todos GPL-3.0, além da rede
+[Maia-1 1100](https://github.com/CSSLab/maia-chess) (GPL-3.0; ver [docs/maia.md](docs/maia.md)).
 
 Não é afiliado ao Chess.com.

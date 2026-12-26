@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'core/analyzer.dart' show Human;
 import 'core/library.dart';
+import 'core/maia.dart';
 import 'core/phone_engine.dart';
 import 'core/update.dart';
 import 'ui/flashcards.dart';
@@ -17,8 +20,16 @@ import 'ui/update_dialog.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final directory = await getApplicationSupportDirectory();
+  Human? human;
+  try {
+    final net = await rootBundle.load('assets/maia-1100.pb.gz');
+    human = maiaHuman(Maia.parse(net.buffer.asUint8List(net.offsetInBytes, net.lengthInBytes)));
+  } catch (error) {
+    debugPrint('maia: $error'); // sem a rede, o Stockfish escolhe sozinho
+  }
   final library = Library(
     directory,
+    human: human,
     startEngine: startPhoneEngine,
     keepAwake: (on) => WakelockPlus.toggle(enable: on),
   );
