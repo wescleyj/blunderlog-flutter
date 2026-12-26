@@ -10,6 +10,7 @@ import '../core/update.dart';
 import 'king.dart';
 import 'streak.dart';
 import 'theme.dart';
+import 'tutorial.dart';
 import 'widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -63,6 +64,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _replay() async {
+    final streak = widget.library.streak;
+    final goal = await showTutorial(context, streak);
+    if (goal != null) await streak.setGoal(goal);
   }
 
   Future<void> _check() async {
@@ -148,6 +155,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Heading('Widget'),
             const Note('O rei na tela inicial mostra se o treino de hoje já foi feito.'),
             FilledButton.tonal(onPressed: _pin, child: const Text('Adicionar à tela inicial')),
+            const Heading('Ajuda'),
+            FilledButton.tonal(onPressed: _replay, child: const Text('Rever o tutorial')),
             const Heading('Atualização'),
             Note(_version.isEmpty ? '' : 'Versão instalada: $_version'),
             FilledButton.tonal(
