@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:blunderlog/core/king_widget.dart';
+import 'package:blunderlog/core/insights.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/main.dart';
 import 'package:blunderlog/ui/king.dart';
@@ -43,7 +45,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Como evitar'));
     await tester.pumpAndSettle();
-    // O tabuleiro e os botões já aparecem; as dicas só quando pedidas.
+    // Quem chega por "Como evitar" já encontra a dica aberta.
+    expect(find.text('Não faça'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     expect(find.text('Seu lance').hitTestable(), findsOneWidget);
     expect(find.text('Não faça'), findsNothing);
     await tester.tap(find.byTooltip('Dicas'));
@@ -141,6 +146,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('os flashcards mostram a meta do dia e o widget sem suporte só explica', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(kingChannel, (_) async => null);
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(kingChannel, null),
+    );
+    await open(tester);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Revise 1 erro para começar uma sequência'), findsOneWidget);
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Adicionar à tela inicial'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Adicionar à tela inicial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adicionar à tela inicial'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('segure a tela inicial'), findsOneWidget);
+  });
+
   testWidgets('o rei aparece ao fundo ou no canto, sem tomar o toque', (tester) async {
     await open(tester);
     expect(find.byType(KingBackdrop), findsOneWidget);
@@ -154,5 +184,50 @@ void main() {
     expect(find.byType(KingBackdrop), findsOneWidget);
     expect(find.byType(KingPeek), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('o rei pergunta a meta uma vez, com 3 já marcado', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = Library(Directory.systemTemp, startEngine: () => throw StateError('sem motor'))
+      ..username = 'aluno'
+      ..lastSync = DateTime.now().toUtc();
+    await tester.pumpWidget(BlunderlogApp(library, askGoal: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Quantos erros você quer rever por dia?'), findsOneWidget);
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('Pronto'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(library.streak.goal, 10);
+    expect(find.text('Quantos erros você quer rever por dia?'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('um rei por tela: o do fundo dá lugar à reação da resposta', (tester) async {
+    await open(tester);
+    Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<KingBackdrop>(find.byType(KingBackdrop)).show, isTrue);
+    await tester.tap(find.text('Não sei, mostrar'));
+    // A revisão é gravada em disco antes de a resposta aparecer: alterna o relógio real e o falso.
+    for (var i = 0; i < 20 && find.text('Próxima').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(tester.widget<KingBackdrop>(find.byType(KingBackdrop)).show, isFalse);
+    expect(tester.widget<KingFace>(find.byType(KingFace)).mood, Mood.waiting);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a reação ao erro: novo surpreende, repetido desconfia', () {
+    final first = played(1, true), second = played(2, true);
+    final insights = Insights([second, first]);
+    expect(moodFor(insights, first, first.moves.first), Mood.surprised);
+    expect(moodFor(insights, second, second.moves.first), Mood.suspicious);
   });
 }

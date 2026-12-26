@@ -16,6 +16,7 @@ import 'engine.dart';
 import 'insights.dart';
 import 'lichess.dart';
 import 'models.dart';
+import 'streak.dart';
 import 'training.dart';
 
 const latestGames = 3; // ganham a análise mais funda
@@ -34,6 +35,7 @@ class Library extends ChangeNotifier {
     ChessCom? chessCom,
     Lichess? lichessApi,
     this.keepAwake,
+    this.human,
   }) : _chessCom = chessCom ?? ChessCom(),
        _lichess = lichessApi ?? Lichess();
 
@@ -42,8 +44,14 @@ class Library extends ChangeNotifier {
   final ChessCom _chessCom;
   final Lichess _lichess;
 
+  /// Escolhe o lance a ensinar entre os bons; sem ele, vale a busca rasa do Stockfish.
+  final Human? human;
+
   /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
   final Future<void> Function(bool)? keepAwake;
+
+  /// A sequência é da pessoa, não de uma conta.
+  late final streak = Streak(File('${directory.path}/sequencia.json'));
 
   final Map<String, Game> _games = {};
 
@@ -152,6 +160,7 @@ class Library extends ChangeNotifier {
   Future<void> review(String position, bool correct) async {
     schedule[position] = reschedule(schedule[position], correct, DateTime.now().toUtc());
     await _write(_agenda, {for (final e in schedule.entries) e.key: e.value.toJson()});
+    await streak.add();
     notifyListeners();
   }
 
@@ -173,6 +182,7 @@ class Library extends ChangeNotifier {
 
   Future<void> load() async {
     await _root.create(recursive: true);
+    await streak.load();
     try {
       final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
       final name = '${account['username'] ?? ''}';
@@ -449,6 +459,7 @@ class Library extends ChangeNotifier {
         copy,
         engine,
         effort: deep ? deepEffort : quickEffort,
+        human: human,
         between: () async {
           engine.economy(economy); // vale já no próximo lance
           await _answerAsked(engine);

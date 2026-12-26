@@ -11,11 +11,18 @@ import '../core/board.dart' show sanPt;
 import '../core/lessons.dart';
 import '../core/models.dart';
 import '../core/swings.dart';
+import 'king.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 class GameChart extends StatefulWidget {
-  const GameChart(this.game, this.timeline, {super.key});
+  const GameChart(this.game, this.timeline, {super.key, this.mood, this.onErrorSeen});
+
+  /// A reação do rei a um erro seu; sem ela, ele não aparece nos seus lances.
+  final Mood Function(Move move)? mood;
+
+  /// Um erro da pessoa que ela viu depois de tocar na curva.
+  final ValueChanged<Move>? onErrorSeen;
   final Game game;
   final Timeline timeline;
 
@@ -46,7 +53,18 @@ class _GameChartState extends State<GameChart> {
         chosen = swing.ply;
       }
     }
+    _see(ply, chosen);
     if (chosen != ply) setState(() => ply = chosen);
+  }
+
+  /// Só conta depois de um toque: abrir a partida não é treinar. Vale o que estava na tela e o
+  /// escolhido; quem conta não soma o mesmo erro duas vezes.
+  void _see(int shown, int chosen) {
+    for (final move in widget.game.moves) {
+      if (move.isError && (move.ply == shown || move.ply == chosen)) {
+        widget.onErrorSeen?.call(move);
+      }
+    }
   }
 
   @override
@@ -80,10 +98,13 @@ class _GameChartState extends State<GameChart> {
         ),
         const SizedBox(height: 8),
         if (mine != null && mine.isError) ...[
-          Text(
-            lessons[mine.kind]!.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          _titled(
+            widget.mood?.call(mine),
+            Text(
+              lessons[mine.kind]!.title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 6),
           Walkthrough(key: ValueKey(ply), game: widget.game, move: mine),
@@ -93,6 +114,18 @@ class _GameChartState extends State<GameChart> {
       ],
     );
   }
+
+  /// O título com o rei ao lado, acima do tabuleiro e nunca sobre ele.
+  Widget _titled(Mood? mood, Widget title) => mood == null
+      ? title
+      : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            KingFace(mood),
+            const SizedBox(width: 8),
+            Flexible(child: title),
+          ],
+        );
 
   Widget _position(BuildContext context, Move? mine, Swing? swing) {
     final played = ply < widget.timeline.moves.length ? widget.timeline.moves[ply] : null;
@@ -104,12 +137,15 @@ class _GameChartState extends State<GameChart> {
     return Column(
       children: [
         if (swing != null && !swing.mine)
-          Text(
-            swing.used
-                ? 'Erro do oponente: você aproveitou'
-                : 'Erro do oponente: você deixou passar',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: swing.used ? good : warn, fontWeight: FontWeight.w700),
+          _titled(
+            swing.used ? Mood.content : Mood.impatient,
+            Text(
+              swing.used
+                  ? 'Erro do oponente: você aproveitou'
+                  : 'Erro do oponente: você deixou passar',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: swing.used ? good : warn, fontWeight: FontWeight.w700),
+            ),
           ),
         const SizedBox(height: 6),
         LayoutBuilder(
