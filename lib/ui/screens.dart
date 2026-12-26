@@ -264,13 +264,21 @@ class Games extends StatelessWidget {
     final games = library.games;
     return ListView.builder(
       padding: const EdgeInsets.all(12),
-      itemCount: games.length + 1,
+      itemCount: games.length + 1 + (library.older > 0 ? 1 : 0),
       itemBuilder: (context, i) {
         if (i == 0) return SyncStatus(library);
+        if (i > games.length) {
+          final more = library.older < firstWindow ? library.older : firstWindow;
+          return TextButton(
+            onPressed: library.analyseOlder,
+            child: Text('Analisar mais $more antigas'),
+          );
+        }
         final game = games[i - 1];
         return GameRow(
           game,
           running: library.currentGame == game.id,
+          queued: library.queued(game.id),
           onTap: () => _open(context, GameScreen(library, game.id)),
         );
       },
@@ -324,8 +332,15 @@ class GameBody extends StatelessWidget {
             Note(
               library.currentGame == id
                   ? 'Analisando com o Stockfish: lance ${library.currentMove}'
-                  : 'Na fila de análise',
+                  : library.queued(id)
+                  ? 'Na fila de análise'
+                  : 'Ainda não analisada: só as partidas mais recentes entram sozinhas.',
             ),
+            if (!library.queued(id))
+              FilledButton(
+                onPressed: () => library.analyseGame(id),
+                child: const Text('Analisar esta partida'),
+              ),
             if (library.currentGame == id) const LinearProgressIndicator(color: brand),
           ],
           if (game.status == GameStatus.done)

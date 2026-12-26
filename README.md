@@ -2,7 +2,7 @@
 
 **Um app de Android que mostra os erros que você mais repete no xadrez e como fugir deles.**
 
-Você digita o seu usuário do Chess.com, o app baixa as suas partidas e analisa tudo no próprio
+Você digita o seu usuário do Chess.com, o app baixa as suas partidas e analisa as 30 mais recentes no próprio
 celular. Não precisa de cadastro, senha nem de computador.
 
 <p>
@@ -48,7 +48,7 @@ foi publicada.
 | **Flashcards** | Posições das suas partidas para você jogar o lance certo, com revisão espaçada. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
-Nos tabuleiros, use as setas para ver a posição, o seu lance, a resposta do adversário e o que
+Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do adversário e o que
 era melhor.
 
 ## Atualizar ou trocar de conta
