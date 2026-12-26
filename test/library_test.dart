@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:blunderlog/core/chesscom.dart';
+import 'package:blunderlog/core/engine.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +37,27 @@ ChessCom api([List<Map<String, dynamic>>? games]) => ChessCom(
   }),
   Duration.zero,
 );
+
+/// Motor de mentira: responde na hora, sempre posição igual.
+class QuietChannel implements UciChannel {
+  final _lines = StreamController<String>.broadcast();
+  bool closed = false;
+
+  @override
+  void send(String line) => scheduleMicrotask(() {
+    if (line == 'uci') _lines.add('uciok');
+    if (line == 'isready') _lines.add('readyok');
+    if (line.startsWith('go')) {
+      _lines.add('info depth 1 score cp 0');
+      _lines.add('bestmove 0000');
+    }
+  });
+
+  @override
+  Stream<String> get lines => _lines.stream;
+  @override
+  Future<void> close() async => closed = true;
+}
 
 void main() {
   late Directory folder;
@@ -138,6 +161,32 @@ void main() {
     Directory('${folder.path}/partidas/aluno').createSync(recursive: true);
     await library.analyseOlder();
     expect((library.window, library.older), (60, 0));
+  });
+
+  test('a passada funda aparece como trabalho, e o motor desliga no fim', () async {
+    final channel = QuietChannel();
+    final library = Library(
+      folder,
+      startEngine: () async {
+        final engine = Engine(channel);
+        await engine.start();
+        return engine;
+      },
+    );
+    await library.load();
+    library.username = 'aluno';
+    Directory('${folder.path}/partidas/aluno').createSync(recursive: true);
+    library.addForTest(
+      Game.fromJson({...played(1, false).toJson(), 'status': 'pending', 'deep': false}),
+    );
+    final seen = <(int, bool)>{};
+    library.addListener(() {
+      if (library.analysing) seen.add((library.waiting, library.deepening));
+    });
+    await library.analyse();
+    expect(seen, containsAll([(1, false), (0, true)]));
+    expect((library.analysing, library.deepening, library.finished), (false, false, true));
+    expect(channel.closed, isTrue);
   });
 
   test('partida desconsiderada sai das lições, fica marcada e dá para voltar', () async {
