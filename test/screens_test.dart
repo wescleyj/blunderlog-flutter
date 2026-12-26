@@ -1,0 +1,58 @@
+import 'dart:io';
+
+import 'package:blunderlog/core/library.dart';
+import 'package:blunderlog/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/data.dart';
+
+void main() {
+  Future<Library> open(WidgetTester tester, {bool filled = true}) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = Library(Directory.systemTemp, startEngine: () => throw StateError('sem motor'));
+    if (filled) {
+      library.username = 'aluno';
+      library.lastSync = DateTime.now().toUtc();
+      for (final n in [1, 2]) {
+        final game = played(n, true);
+        library.addForTest(game);
+      }
+    }
+    await tester.pumpWidget(BlunderlogApp(library));
+    await tester.pumpAndSettle();
+    return library;
+  }
+
+  testWidgets('primeira abertura pede o usuário, sem sugerir ninguém', (tester) async {
+    await open(tester, filled: false);
+    expect(find.text('Importar partidas'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+  });
+
+  testWidgets('lições, última partida e partidas cabem num celular pequeno', (tester) async {
+    await open(tester);
+    expect(find.text('Material de graça ignorado'), findsOneWidget);
+    await tester.tap(find.text('Material de graça ignorado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Como evitar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não faça'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Última'));
+    await tester.pumpAndSettle();
+    expect(find.text('Derrota contra rival'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Lance 1'), 200);
+    await tester.tap(find.text('Lance 1'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Partidas'));
+    await tester.pumpAndSettle();
+    expect(find.text('rival'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+}

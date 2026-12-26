@@ -1,0 +1,99 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:blunderlog/core/chesscom.dart';
+import 'package:blunderlog/core/library.dart';
+import 'package:blunderlog/core/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'support/data.dart';
+import 'support/process_engine.dart';
+
+/// Com STOCKFISH=/caminho no ambiente, testa a análise de verdade.
+final stockfish = Platform.environment['STOCKFISH'];
+
+ChessCom api([List<Map<String, dynamic>>? games]) => ChessCom(
+  MockClient((request) async {
+    final path = request.url.path;
+    if (path.contains('ninguem')) return http.Response('', 404);
+    if (path.endsWith('/archives')) {
+      return http.Response(
+        jsonEncode({
+          'archives': ['https://api.chess.com/pub/player/aluno/games/2026/11'],
+        }),
+        200,
+      );
+    }
+    return http.Response(
+      jsonEncode({
+        'games': games ?? [rawGame()],
+      }),
+      200,
+    );
+  }),
+  Duration.zero,
+);
+
+void main() {
+  late Directory folder;
+  setUp(() => folder = Directory.systemTemp.createTempSync('blunderlog'));
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  Library library() =>
+      Library(folder, chessCom: api(), startEngine: () => ProcessChannel.start(stockfish!));
+
+  test(
+    'importa, analisa, grava e reabre',
+    () async {
+      final first = library();
+      await first.load();
+      await first.sync('Aluno');
+      expect(first.syncError, '');
+      expect(first.engineError, '');
+      final game = first.games.single;
+      expect((game.status, game.deep), (GameStatus.done, true));
+      expect(game.moves, hasLength(7));
+      expect(game.moves.where((m) => m.isError), isNotEmpty);
+      expect(first.insights.ranking(), isNotEmpty);
+
+      final again = library();
+      await again.load();
+      expect(again.username, 'aluno');
+      expect(again.games.single.moves, hasLength(7));
+      await again.sync();
+      expect(again.games, hasLength(1));
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+    skip: stockfish == null ? 'precisa de STOCKFISH' : false,
+  );
+
+  test('usuário que não existe não apaga o que havia', () async {
+    final first = Library(
+      folder,
+      chessCom: api(),
+      startEngine: () => throw StateError('sem motor'),
+    );
+    await first.load();
+    await first.sync('aluno');
+    expect(first.games, hasLength(1));
+    expect(first.engineError, isNotEmpty);
+    await first.sync('ninguem');
+    expect(first.syncError, contains('não encontrou'));
+    expect((first.username, first.games.length), ('aluno', 1));
+    for (final wrong in ['', '../x', 'a b', 'x' * 200]) {
+      await first.sync(wrong == '' ? '  ' : wrong);
+      expect(first.syncError, isNotEmpty);
+    }
+  });
+
+  test('um arquivo estragado não impede o app de abrir', () async {
+    Directory('${folder.path}/partidas').createSync();
+    File('${folder.path}/partidas/x.json').writeAsStringSync('{');
+    File('${folder.path}/conta.json').writeAsStringSync('lixo');
+    final opened = library();
+    await opened.load();
+    expect(opened.games, isEmpty);
+  });
+}

@@ -1,0 +1,217 @@
+/// O acervo no aparelho e a fila de análise: importa, grava e analisa uma partida por vez,
+/// sempre a mais recente que precisa. O que no computador era o banco e o worker.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+
+import 'analyzer.dart';
+import 'chesscom.dart';
+import 'engine.dart';
+import 'insights.dart';
+import 'models.dart';
+
+const latestGames = 3; // ganham a análise mais funda
+const importLimit = 200;
+
+class Library extends ChangeNotifier {
+  Library(this.directory, {required this.startEngine, ChessCom? chessCom, this.keepAwake})
+    : _chessCom = chessCom ?? ChessCom();
+
+  final Directory directory;
+  final Future<Engine> Function() startEngine;
+  final ChessCom _chessCom;
+
+  /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
+  final Future<void> Function(bool)? keepAwake;
+
+  final Map<String, Game> _games = {};
+  String username = '';
+  DateTime? lastSync;
+  String syncError = '', engineError = '';
+  bool importing = false, analysing = false;
+
+  /// Lances já analisados da partida atual, para mostrar que está andando.
+  String currentGame = '';
+  int currentMove = 0;
+
+  Insights? _insights;
+  Insights get insights => _insights ??= Insights(_games.values);
+
+  List<Game> get games => _games.values.toList()..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+  Game? game(String id) => _games[id];
+  int get analysed => _games.values.where((g) => g.status == GameStatus.done).length;
+  int get waiting => _games.values.where((g) => g.status == GameStatus.pending).length;
+
+  @visibleForTesting
+  void addForTest(Game game) {
+    _games[game.id] = game;
+    _insights = null;
+  }
+
+  File get _account => File('${directory.path}/conta.json');
+  Directory get _folder => Directory('${directory.path}/partidas');
+  // O identificador vem de fora: o nome do arquivo é o resumo dele.
+  File _file(Game g) => File('${_folder.path}/${sha256.convert(utf8.encode(g.id))}.json');
+
+  Future<void> load() async {
+    await _folder.create(recursive: true);
+    try {
+      final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
+      username = account['username'] as String;
+      final when = account['lastSync'] as String?;
+      lastSync = when == null ? null : DateTime.parse(when);
+    } catch (_) {
+      // Primeira abertura.
+    }
+    await for (final entry in _folder.list()) {
+      if (entry is! File || !entry.path.endsWith('.json')) continue;
+      try {
+        final game = Game.fromJson(jsonDecode(await entry.readAsString()));
+        _games[game.id] = game;
+      } catch (_) {
+        // Arquivo estragado: a próxima importação traz a partida de novo.
+      }
+    }
+    _changed();
+  }
+
+  /// Grava num arquivo ao lado e troca: fechar o app no meio não estraga o que havia.
+  Future<void> _write(File file, Object json) async {
+    final temporary = File('${file.path}.novo');
+    await temporary.writeAsString(jsonEncode(json), flush: true);
+    await temporary.rename(file.path);
+  }
+
+  Future<void> _saveAccount() =>
+      _write(_account, {'username': username, 'lastSync': lastSync?.toIso8601String()});
+
+  Future<void> sync([String? name]) async {
+    final user = (name ?? username).trim().toLowerCase();
+    if (importing) return;
+    if (!usernamePattern.hasMatch(user)) {
+      syncError = 'Informe um usuário válido do Chess.com.';
+      _changed();
+      return;
+    }
+    importing = true;
+    syncError = '';
+    _changed();
+    try {
+      final same = user == username;
+      // A folga de um dia cobre fuso horário e partidas publicadas com atraso.
+      final since = same ? lastSync?.subtract(const Duration(days: 1)) : null;
+      final found = await _chessCom.games(user, limit: importLimit, since: since);
+      if (!same) {
+        // Outra conta: o acervo é de um jogador por vez.
+        _games.clear();
+        await _folder.delete(recursive: true);
+        await _folder.create(recursive: true);
+        username = user;
+      }
+      for (final game in found) {
+        if (_games.containsKey(game.id)) continue;
+        _games[game.id] = game;
+        await _write(_file(game), game.toJson());
+      }
+      // Pedir de novo também tenta outra vez as que falharam.
+      for (final game in _games.values) {
+        if (game.status == GameStatus.failed) game.status = GameStatus.pending;
+      }
+      lastSync = DateTime.now().toUtc();
+      await _saveAccount();
+    } on ChessComError catch (error) {
+      syncError = error.message;
+    } catch (error) {
+      debugPrint('importação: $error');
+      syncError = 'A importação falhou.';
+    }
+    importing = false;
+    _changed();
+    await analyse();
+  }
+
+  /// A mais recente que precisa de algo: análise rápida, ou a funda se for das últimas.
+  Game? nextJob() {
+    final all = games;
+    final latest = all.take(latestGames).toSet();
+    for (final game in all) {
+      if (game.status == GameStatus.pending) return game;
+      if (game.status == GameStatus.done && !game.deep && latest.contains(game)) return game;
+    }
+    return null;
+  }
+
+  Future<void> analyse() async {
+    if (analysing || nextJob() == null) return;
+    analysing = true;
+    engineError = '';
+    _changed();
+    Engine? engine;
+    try {
+      await keepAwake?.call(true);
+      engine = await startEngine();
+      for (var job = nextJob(); job != null; job = nextJob()) {
+        await _analyse(job, engine);
+      }
+    } catch (error) {
+      debugPrint('análise: $error');
+      engineError = 'O Stockfish parou. Toque em Atualizar para tentar de novo.';
+    } finally {
+      await engine?.close();
+      await keepAwake?.call(false);
+      analysing = false;
+      currentGame = '';
+      _changed();
+    }
+  }
+
+  Future<void> _analyse(Game job, Engine engine) async {
+    final account = username;
+    final deep = job.status == GameStatus.done;
+    currentGame = job.id;
+    currentMove = 0;
+    // Analisa numa cópia: até terminar, as telas continuam vendo o que já existia.
+    final copy = Game.fromJson(job.toJson());
+    try {
+      await analyzeGame(
+        copy,
+        engine,
+        effort: deep ? deepEffort : quickEffort,
+        between: () async {
+          currentMove++;
+          notifyListeners();
+          // Quem acabou de jogar não espera a análise funda de uma partida antiga.
+          if (deep &&
+              _games.values.any(
+                (g) => g.status == GameStatus.pending && g.playedAt.isAfter(job.playedAt),
+              )) {
+            throw _Preempted();
+          }
+        },
+      );
+    } on _Preempted {
+      return;
+    } on EngineError {
+      rethrow; // O motor é o problema, não a partida.
+    } catch (error, stack) {
+      debugPrint('partida ${job.id}: $error\n$stack');
+      copy.status = deep ? GameStatus.done : GameStatus.failed;
+    }
+    copy.deep = deep;
+    if (account != username || !_games.containsKey(job.id)) return; // trocou de conta
+    _games[job.id] = copy;
+    await _write(_file(copy), copy.toJson());
+    _changed();
+  }
+
+  void _changed() {
+    _insights = null;
+    notifyListeners();
+  }
+}
+
+class _Preempted implements Exception {}

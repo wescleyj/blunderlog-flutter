@@ -1,0 +1,425 @@
+/// As telas: início (usuário), lições, lição de um tipo, partidas e uma partida.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../core/insights.dart';
+import '../core/lessons.dart';
+import '../core/library.dart';
+import '../core/models.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+void _open(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+/// Primeira abertura: cada pessoa digita o próprio usuário.
+class Welcome extends StatefulWidget {
+  const Welcome(this.library, {super.key});
+  final Library library;
+
+  @override
+  State<Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<Welcome> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    if (_name.text.trim().isNotEmpty) widget.library.sync(_name.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Blunderlog',
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+                ),
+                const Note(
+                  'Descubra os erros que você mais repete. Suas partidas são analisadas '
+                  'aqui no celular.',
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _name,
+                  maxLength: 25,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.go,
+                  onSubmitted: (_) => _start(),
+                  decoration: const InputDecoration(
+                    labelText: 'Seu usuário no Chess.com',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: widget.library.importing ? null : _start,
+                  child: const Text('Importar partidas'),
+                ),
+                SyncStatus(widget.library),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class Home extends StatefulWidget {
+  const Home(this.library, {super.key});
+  final Library library;
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  String color = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final library = widget.library;
+    final insights = library.insights;
+    final repeated = insights.repeated(color: color);
+    final ranking = insights.ranking(color: color);
+    final overcome = insights.repeated(color: color, overcome: true);
+    final most = ranking.fold(1, (m, r) => r.recent > m ? r.recent : m);
+    final relapses = repeated.where((r) => r.state.relapse).length;
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
+        SyncStatus(library),
+        if (ranking.isEmpty)
+          Note(
+            library.analysed == 0
+                ? 'As lições aparecem aqui conforme as partidas forem analisadas.'
+                : 'Nenhum ponto fraco nas últimas partidas.',
+          ),
+        if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
+        for (final row in ranking)
+          Fold(
+            key: ValueKey(row.kind),
+            title: lessons[row.kind]!.title,
+            aside: row.relapse ? 'Voltou' : '${row.recent}×',
+            meter: row.recent / most,
+            alert: row.relapse,
+            children: [
+              Text(lessons[row.kind]!.what),
+              if (row.trend == 'down') const Note('Diminuindo', color: good),
+              if (row.trend == 'up') const Note('Aumentando', color: bad),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => _open(context, LessonScreen(library, row.kind, color)),
+                child: const Text('Como evitar'),
+              ),
+            ],
+          ),
+        if (repeated.isNotEmpty || overcome.isNotEmpty) const Heading('Revisar também'),
+        if (repeated.isNotEmpty)
+          Fold(
+            title: 'Posições repetidas',
+            aside: relapses > 0 ? '$relapses voltou' : '${repeated.length}',
+            alert: relapses > 0,
+            children: [for (final r in repeated) _position(context, r)],
+          ),
+        if (overcome.isNotEmpty)
+          Fold(
+            title: 'Já superados',
+            aside: '${overcome.length}',
+            children: [for (final r in overcome) _position(context, r)],
+          ),
+      ],
+    );
+  }
+
+  Widget _position(BuildContext context, Repeated r) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text('${r.example.game.opening}, lance ${r.example.move.moveNumber}'),
+    subtitle: Text(
+      '${r.state.relapse ? 'Recaída, ' : ''}errou ${r.errors} de ${r.reached}',
+      style: TextStyle(color: r.state.relapse ? bad : muted),
+    ),
+    onTap: () => _open(context, PositionScreen(r)),
+  );
+}
+
+class PositionScreen extends StatelessWidget {
+  const PositionScreen(this.position, {super.key});
+  final Repeated position;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(lessons[position.example.move.kind]!.title)),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Note(position.example.game.opening),
+          Tally(errors: position.errors, reached: position.reached),
+          Walkthrough(game: position.example.game, move: position.example.move),
+        ],
+      ),
+    ),
+  );
+}
+
+class LessonScreen extends StatefulWidget {
+  const LessonScreen(this.library, this.kind, this.color, {super.key});
+  final Library library;
+  final String kind, color;
+
+  @override
+  State<LessonScreen> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends State<LessonScreen> {
+  int index = 0;
+  late final List<Mistake> examples;
+  late final int count;
+
+  @override
+  void initState() {
+    super.initState();
+    // Os exemplos mais claros primeiro: os que custaram mais. A lista não muda com a análise.
+    final all = widget.library.insights.errors(color: widget.color, kind: widget.kind).toList()
+      ..sort((a, b) => b.move.loss.compareTo(a.move.loss));
+    count = all.length;
+    examples = all.take(20).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lesson = lessons[widget.kind]!;
+    return Scaffold(
+      appBar: AppBar(title: Text(lesson.title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Note('Aconteceu $count ${count == 1 ? 'vez' : 'vezes'}'),
+            Card(
+              color: raised,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(lesson.question, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ),
+            Fold(title: 'Não faça', children: [Text(lesson.avoid)]),
+            Fold(
+              title: 'Faça assim',
+              children: [
+                for (var i = 0; i < lesson.todo.length; i++)
+                  Note('${i + 1}. ${lesson.todo[i]}', color: text),
+              ],
+            ),
+            if (examples.isNotEmpty) ...[
+              const Heading('Nas suas partidas'),
+              Walkthrough(
+                key: ValueKey(index),
+                game: examples[index].game,
+                move: examples[index].move,
+              ),
+              if (examples.length > 1)
+                FilledButton.tonal(
+                  onPressed: () => setState(() => index = (index + 1) % examples.length),
+                  child: Text('Outro exemplo (${index + 1} de ${examples.length})'),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Games extends StatelessWidget {
+  const Games(this.library, {super.key});
+  final Library library;
+
+  @override
+  Widget build(BuildContext context) {
+    final games = library.games;
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: games.length + 2,
+      itemBuilder: (context, i) {
+        if (i == 0) return SyncStatus(library);
+        if (i == games.length + 1) {
+          return Fold(
+            title: 'Conta do Chess.com',
+            subtitle: library.username,
+            children: [_ChangeUser(library)],
+          );
+        }
+        final game = games[i - 1];
+        return GameRow(
+          game,
+          running: library.currentGame == game.id,
+          onTap: () => _open(context, GameScreen(library, game.id)),
+        );
+      },
+    );
+  }
+}
+
+class _ChangeUser extends StatefulWidget {
+  const _ChangeUser(this.library);
+  final Library library;
+
+  @override
+  State<_ChangeUser> createState() => _ChangeUserState();
+}
+
+class _ChangeUserState extends State<_ChangeUser> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _change() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Trocar de conta?'),
+        content: const Text('As partidas analisadas desta conta serão apagadas do celular.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Trocar')),
+        ],
+      ),
+    );
+    if (sure == true) await widget.library.sync(name);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _name,
+        maxLength: 25,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Outro usuário'),
+      ),
+      FilledButton(
+        onPressed: widget.library.importing ? null : _change,
+        child: const Text('Trocar conta'),
+      ),
+    ],
+  );
+}
+
+class GameScreen extends StatelessWidget {
+  const GameScreen(this.library, this.id, {super.key});
+  final Library library;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) {
+      final game = library.game(id);
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(game == null ? '' : '${resultLabel[game.result]} contra ${game.opponent}'),
+        ),
+        body: SafeArea(child: GameBody(library, id)),
+      );
+    },
+  );
+}
+
+/// A análise de uma partida. Também é a aba "Última", com o título dentro da lista.
+class GameBody extends StatelessWidget {
+  const GameBody(this.library, this.id, {super.key, this.title = false});
+  final bool title;
+  final Library library;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) {
+      final game = library.game(id);
+      if (game == null) {
+        return const Center(child: Text('Partida não encontrada.'));
+      }
+      final takeaway = game.status == GameStatus.done ? library.insights.takeaway(game) : null;
+      final mistakes = game.moves.where((m) => m.isError).toList();
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          if (title) Heading('${resultLabel[game.result]} contra ${game.opponent}'),
+          Note('${game.opening.isEmpty ? '' : '${game.opening}, '}${when(game.playedAt)}'),
+          if (game.status == GameStatus.pending) ...[
+            Note(
+              library.currentGame == id
+                  ? 'Analisando com o Stockfish: lance ${library.currentMove}'
+                  : 'Na fila de análise',
+            ),
+            if (library.currentGame == id) const LinearProgressIndicator(color: brand),
+          ],
+          if (game.status == GameStatus.done)
+            Note(
+              '${_count(game.count('blunder'), 'erro grave', 'erros graves')}, '
+              '${_count(game.count('mistake'), 'erro', 'erros')}, '
+              '${_count(game.count('inaccuracy'), 'imprecisão', 'imprecisões')}',
+            ),
+          if (takeaway != null) ...[
+            const Heading('Para a próxima'),
+            if (takeaway.relapse) const Note('Recaída: este erro tinha sumido', color: bad),
+            Note(takeaway.lesson.question, color: warn),
+            Fold(
+              title: takeaway.lesson.title,
+              aside: takeaway.timesBefore == 0
+                  ? null
+                  : '${_count(takeaway.timesBefore, 'vez', 'vezes')} antes',
+              children: [
+                Text(takeaway.lesson.avoid),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: () => _open(context, LessonScreen(library, takeaway.move.kind, '')),
+                  child: const Text('Como evitar'),
+                ),
+              ],
+            ),
+          ],
+          if (mistakes.isNotEmpty) const Heading('Lance a lance'),
+          for (final move in mistakes)
+            Fold(
+              key: ValueKey('$id-${move.ply}'),
+              subtitle: 'Lance ${move.moveNumber}',
+              title: lessons[move.kind]!.title,
+              aside: move.severity == 'blunder' ? 'grave' : 'erro',
+              alert: library.insights.states[move.position]?.relapse ?? false,
+              children: [Walkthrough(game: game, move: move)],
+            ),
+        ],
+      );
+    },
+  );
+}
+
+String _count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
