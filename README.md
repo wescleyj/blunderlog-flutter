@@ -2,8 +2,8 @@
 
 **Um app de Android que mostra os erros que você mais repete no xadrez e como fugir deles.**
 
-Você digita o seu usuário do Chess.com, o app baixa as suas partidas e analisa as 30 mais recentes no próprio
-celular. Não precisa de cadastro, senha nem de computador.
+Você digita o seu usuário do Chess.com, do Lichess ou dos dois; o app baixa as suas partidas e analisa as
+30 mais recentes no próprio celular. Não precisa de cadastro, senha nem de computador.
 
 <p>
   <img src="docs/imagens/0-entrada.png" width="200" alt="Tela para digitar o usuário">
@@ -35,7 +35,7 @@ foi publicada.
 
 ## Primeiro uso
 
-1. Digite o seu usuário do Chess.com (o nome que aparece no seu perfil) e toque em
+1. Digite o seu usuário do Chess.com, do Lichess ou dos dois (o nome que aparece no perfil) e toque em
    **Importar partidas**.
 2. Espere. O celular analisa uma partida de cada vez, começando pela mais recente. A primeira
    vez pode demorar bastante: deixe o app aberto e, de preferência, o celular na tomada.
@@ -90,19 +90,22 @@ Toque na engrenagem no alto da tela.
   instala nada sozinho.
 - **Alto contraste**: fundo preto, letras mais claras e blocos contornados. Vem desligado.
 - **Modo econômico**: a análise esquenta menos o celular e demora mais.
-- **Trocar de conta**: digite outro usuário. As partidas de cada conta ficam separadas.
+- **Suas contas**: troque o usuário do Chess.com ou do Lichess, ou deixe em branco o site que não usa.
+  As partidas de cada conta ficam guardadas separadas.
+- **Quantas partidas analisar**: 30 (padrão), 50, 60, 70 ou 100, contando as mais recentes dos dois sites
+  juntos. Quanto mais partidas, mais demora e mais o celular esquenta.
 
 ## Perguntas comuns
 
 **É seguro?** O código é este aqui, aberto. O app pede apenas acesso à internet.
 
-**Para onde vão os meus dados?** Para lugar nenhum. O app só conversa com o Chess.com (para
+**Para onde vão os meus dados?** Para lugar nenhum. O app só conversa com o Chess.com e o Lichess (para
 baixar as partidas, que são públicas) e com o GitHub (quando você procura atualização). A
 análise fica no celular e não entra no backup do Android.
 
 **Gasta muita bateria?** Durante a análise, sim: o celular está calculando. Depois, quase nada.
 
-**Uma partida que acabei de jogar não apareceu.** O Chess.com às vezes demora para publicar.
+**Uma partida que acabei de jogar não apareceu.** O site às vezes demora para publicar.
 Toque no botão de atualizar no alto da tela um pouco depois.
 
 ---
@@ -137,4 +140,4 @@ Cantos, espaços, letra e cores das telas: [docs/visual.md](docs/visual.md).
 [chessground](https://github.com/lichess-org/flutter-chessground), todos GPL-3.0, além da rede
 [Maia-1 1100](https://github.com/CSSLab/maia-chess) (GPL-3.0; ver [docs/maia.md](docs/maia.md)).
 
-Não é afiliado ao Chess.com.
+Não é afiliado ao Chess.com nem ao Lichess.

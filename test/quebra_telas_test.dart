@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:blunderlog/core/chesscom.dart';
 import 'package:blunderlog/core/library.dart';
+import 'package:blunderlog/core/lichess.dart';
 import 'package:blunderlog/core/models.dart';
 import 'package:blunderlog/main.dart';
 import 'package:chessground/chessground.dart';
@@ -33,7 +34,12 @@ void main() {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final library = Library(folder, startEngine: FakeChannel.start, chessCom: api);
+    final library = Library(
+      folder,
+      startEngine: FakeChannel.start,
+      chessCom: api,
+      lichessApi: Lichess(MockClient((_) async => http.Response('', 200))),
+    );
     library.username = 'aluno';
     library.lastSync = DateTime.now().toUtc();
     for (var n = 0; n < games; n++) {
@@ -109,8 +115,8 @@ void main() {
     final library = await open(tester, api: api);
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'outro');
-    await tester.tap(find.text('Trocar de conta'));
+    await tester.enterText(find.byType(TextField).first, 'outro');
+    await tester.tap(find.text('Salvar contas'));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pageBack();
     await tester.pumpAndSettle();

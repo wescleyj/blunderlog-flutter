@@ -28,16 +28,19 @@ class Welcome extends StatefulWidget {
 }
 
 class _WelcomeState extends State<Welcome> {
-  final _name = TextEditingController();
+  final _chessCom = TextEditingController(), _lichess = TextEditingController();
 
   @override
   void dispose() {
-    _name.dispose();
+    _chessCom.dispose();
+    _lichess.dispose();
     super.dispose();
   }
 
   void _start() {
-    if (_name.text.trim().isNotEmpty) widget.library.sync(_name.text);
+    if (widget.library.importing) return;
+    if (_chessCom.text.trim().isEmpty && _lichess.text.trim().isEmpty) return;
+    widget.library.sync(_chessCom.text, _lichess.text);
   }
 
   @override
@@ -64,15 +67,9 @@ class _WelcomeState extends State<Welcome> {
                   'aqui no celular.',
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _name,
-                  maxLength: 25,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textInputAction: TextInputAction.go,
-                  onSubmitted: (_) => _start(),
-                  decoration: const InputDecoration(labelText: 'Seu usuário no Chess.com'),
-                ),
+                const Note('Preencha um dos dois, ou os dois.'),
+                const SizedBox(height: 8),
+                AccountFields(chessCom: _chessCom, lichess: _lichess, onSubmitted: _start),
                 FilledButton(
                   onPressed: widget.library.importing ? null : _start,
                   child: const Text('Importar partidas'),
@@ -130,7 +127,7 @@ class _HomeState extends State<Home> {
                   ? 'Nenhum ponto fraco nas últimas partidas.'
                   : 'Nenhum ponto fraco nessa parte da partida.',
             ),
-          if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
+          if (ranking.isNotEmpty) Heading('Pontos fracos (últimas ${library.window} partidas)'),
           if (ranking.isNotEmpty) const Note('o mais urgente primeiro'),
           for (final row in ranking)
             Fold(
@@ -344,9 +341,15 @@ class _GamesState extends State<Games> {
   Widget build(BuildContext context) {
     final library = widget.library;
     final games = library.games.where((g) => color.isEmpty || g.color == color).toList();
+    // Quantas antigas o botão ainda pode pedir, até o teto.
+    final more = [
+      library.older,
+      firstWindow,
+      maxWindow - library.window,
+    ].reduce((a, b) => a < b ? a : b);
     return ListView.builder(
       padding: Gap.page,
-      itemCount: games.length + 1 + (library.older > 0 ? 1 : 0),
+      itemCount: games.length + 1 + (more > 0 ? 1 : 0),
       itemBuilder: (context, i) {
         if (i == 0) {
           return Column(
@@ -360,7 +363,6 @@ class _GamesState extends State<Games> {
           );
         }
         if (i > games.length) {
-          final more = library.older < firstWindow ? library.older : firstWindow;
           return TextButton(
             onPressed: library.analyseOlder,
             child: Text('Analisar mais $more antigas'),
@@ -371,6 +373,7 @@ class _GamesState extends State<Games> {
           game,
           running: library.currentGame == game.id,
           queued: library.queued(game.id),
+          showSite: library.username.isNotEmpty && library.lichess.isNotEmpty,
           onTap: () => _open(context, GameScreen(library, game.id)),
           onIgnore: () => _setIgnored(context, library, game.id, !game.ignored),
         );

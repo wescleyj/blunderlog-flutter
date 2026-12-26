@@ -5,10 +5,14 @@ partidas suas, aponta os que mais se repetem e ajuda a treiná-los. Tudo é calc
 
 ## Importação e análise
 
-- Você informa só o usuário do Chess.com. O app baixa as partidas públicas (até 200) e, ao abrir,
-  busca as novas.
-- O Stockfish roda no aparelho. Só as **30 partidas mais recentes** são analisadas; as antigas,
-  quando você pede (no fim da aba Partidas ou dentro da partida).
+- Você informa o usuário do Chess.com, do Lichess ou os dois. O app baixa as partidas públicas (até
+  200 de cada site) e, ao abrir, busca as novas. Se um site falhar, o outro segue.
+- Do Lichess entram as partidas de xadrez padrão entre pessoas: variantes, partidas contra o
+  computador do site, anuladas e PGN colado ficam de fora.
+- O Stockfish roda no aparelho. Só as **30 partidas mais recentes** são analisadas, somando os dois
+  sites por data (podem ser 15 e 15, ou todas de um). Em Configurações dá para mudar para 50, 60, 70
+  ou 100. As antigas entram quando você pede (no fim da aba Partidas ou dentro da partida). O que já
+  foi analisado continua contando se você diminuir o número.
 - As 3 últimas ganham uma segunda passada, mais funda.
 - Partidas com menos de 5 lances de cada lado são puladas.
 
@@ -99,7 +103,9 @@ Configurações. O código está em `lib/ui/tutorial.dart`.
 
 ## Configurações e atualização
 
-- Trocar de usuário (as partidas de cada conta ficam separadas).
+- Contas do Chess.com e do Lichess: trocar ou deixar em branco (as partidas de cada conta ficam
+  separadas).
+- Quantas partidas analisar: 30, 50, 60, 70 ou 100.
 - Alto contraste (vem desligado): fundo preto, texto a 7:1 ou mais, blocos contornados e sem o
   rei atrás do texto.
 - Modo econômico: o motor usa menos núcleos, esquenta menos e demora mais.
@@ -108,5 +114,5 @@ Configurações. O código está em `lib/ui/tutorial.dart`.
 
 ## Privacidade
 
-A única permissão é internet, usada com o Chess.com e o GitHub. Partidas e análises ficam no
+A única permissão é internet, usada com o Chess.com, o Lichess e o GitHub. Partidas e análises ficam no
 aparelho e não entram no backup do Android. Detalhes em [seguranca.md](seguranca.md).

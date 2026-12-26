@@ -247,11 +247,15 @@ class GameRow extends StatelessWidget {
     required this.onTap,
     this.running = false,
     this.queued = true,
+    this.showSite = false,
     this.onIgnore,
   });
   final Game game;
   final VoidCallback onTap;
   final bool running, queued;
+
+  /// Com as duas contas ligadas, cada linha diz de onde veio a partida.
+  final bool showSite;
 
   /// Desconsiderar (ou voltar a considerar) sem abrir a partida.
   final VoidCallback? onIgnore;
@@ -338,8 +342,9 @@ class GameRow extends StatelessWidget {
             ),
             Flexible(
               child: Text(
-                when(game.playedAt),
-                maxLines: 1,
+                // O site vai na linha de baixo: ao lado da data ele era cortado em tela estreita.
+                showSite ? '${when(game.playedAt)}\n${game.site}' : when(game.playedAt),
+                maxLines: showSite ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: c.muted),
               ),
@@ -475,7 +480,7 @@ class _WalkthroughState extends State<Walkthrough> {
             ),
             if (game.url.isNotEmpty)
               IconButton(
-                tooltip: 'Abrir a partida no Chess.com',
+                tooltip: 'Abrir a partida no ${game.site}',
                 iconSize: 18,
                 icon: const Icon(Icons.open_in_new),
                 onPressed: () => openOutside(context, Uri.parse(game.url)),
@@ -498,7 +503,7 @@ class SyncStatus extends StatelessWidget {
     children: [
       for (final message in [library.syncError, library.engineError])
         if (message.isNotEmpty) Note(message, color: context.colors.bad),
-      if (library.importing) const Note('Buscando partidas no Chess.com…'),
+      if (library.importing) const Note('Buscando partidas…'),
       if (library.analysing && library.waiting > 0) ...[
         Note(
           '${library.waiting} na fila. '
@@ -514,6 +519,37 @@ class SyncStatus extends StatelessWidget {
         Note('Lance ${library.currentMove} da partida atual'),
       ] else if (library.finished && !library.analysing && !library.importing)
         const Note('Análise concluída. O motor está desligado.'),
+    ],
+  );
+}
+
+/// Um campo para cada site; quem usa só um deixa o outro em branco.
+class AccountFields extends StatelessWidget {
+  const AccountFields({
+    super.key,
+    required this.chessCom,
+    required this.lichess,
+    required this.onSubmitted,
+  });
+  final TextEditingController chessCom, lichess;
+  final VoidCallback onSubmitted;
+
+  Widget _field(TextEditingController controller, String label, int max, TextInputAction action) =>
+      TextField(
+        controller: controller,
+        maxLength: max,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: action,
+        onSubmitted: action == TextInputAction.go ? (_) => onSubmitted() : null,
+        decoration: InputDecoration(labelText: label),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      _field(chessCom, 'Usuário no Chess.com', 25, TextInputAction.next),
+      _field(lichess, 'Usuário no Lichess', 30, TextInputAction.go),
     ],
   );
 }

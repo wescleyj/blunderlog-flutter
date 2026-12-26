@@ -528,7 +528,7 @@ Question? _endings(List<Game> games) {
     'Como você perde',
     answer,
     advice,
-    'O motivo do fim de cada derrota, como o Chess.com registrou.',
+    'O motivo do fim de cada derrota, como o site registrou.',
     items,
     percent: true,
     marked: total >= _minCount ? items.indexWhere((i) => i.label == top.key) : -1,

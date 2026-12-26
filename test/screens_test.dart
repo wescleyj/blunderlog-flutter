@@ -32,7 +32,8 @@ void main() {
   testWidgets('primeira abertura pede o usuário, sem sugerir ninguém', (tester) async {
     await open(tester, filled: false);
     expect(find.text('Importar partidas'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect([for (final f in fields) f.controller!.text], ['', '']);
   });
 
   testWidgets('lições, última partida e partidas cabem num celular pequeno', (tester) async {
@@ -165,8 +166,13 @@ void main() {
     expect(find.text('Revise 1 erro para começar uma sequência'), findsOneWidget);
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Adicionar à tela inicial'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Adicionar à tela inicial'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Adicionar à tela inicial'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Adicionar à tela inicial'));
     await tester.pumpAndSettle();
     expect(find.textContaining('segure a tela inicial'), findsOneWidget);

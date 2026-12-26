@@ -22,7 +22,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _name = TextEditingController();
+  late final _chessCom = TextEditingController(text: widget.library.username);
+  late final _lichess = TextEditingController(text: widget.library.lichess);
   String _version = '';
   String _message = '';
   Release? _release;
@@ -38,16 +39,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
+    _chessCom.dispose();
+    _lichess.dispose();
     super.dispose();
   }
 
   Future<void> _change() async {
-    if (_name.text.trim().isEmpty || widget.library.importing) return;
+    if (widget.library.importing) return;
     FocusScope.of(context).unfocus();
-    await widget.library.sync(_name.text);
+    await widget.library.sync(_chessCom.text, _lichess.text);
     // A pessoa pode ter saído da tela enquanto as partidas chegavam.
-    if (mounted && widget.library.syncError.isEmpty) _name.clear();
+    if (!mounted || widget.library.syncError.isNotEmpty) return;
+    _chessCom.text = widget.library.username;
+    _lichess.text = widget.library.lichess;
   }
 
   Future<void> _pin() async {
@@ -92,22 +96,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (context, _) => ListView(
           padding: Gap.page,
           children: [
-            const Heading('Conta do Chess.com'),
-            Note('Agora: ${widget.library.username}'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _name,
-              maxLength: 25,
-              autocorrect: false,
-              enableSuggestions: false,
-              onSubmitted: (_) => _change(),
-              decoration: const InputDecoration(labelText: 'Outro usuário'),
-            ),
+            const Heading('Suas contas'),
+            AccountFields(chessCom: _chessCom, lichess: _lichess, onSubmitted: _change),
             FilledButton(
               onPressed: widget.library.importing ? null : _change,
-              child: const Text('Trocar de conta'),
+              child: const Text('Salvar contas'),
             ),
-            const Note('As partidas de cada conta ficam guardadas separadas.'),
+            const Note('Em branco desliga o site. As partidas continuam guardadas.'),
             SyncStatus(widget.library),
             const Heading('Aparência'),
             SwitchListTile(
@@ -118,6 +113,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: widget.library.setContrast,
             ),
             const Heading('Análise'),
+            const Note('Quantas partidas recentes analisar'),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final games in windowChoices)
+                  ChoiceChip(
+                    label: Text('$games'),
+                    showCheckmark: false,
+                    selected: widget.library.window == games,
+                    onSelected: (_) => widget.library.setWindow(games),
+                  ),
+              ],
+            ),
+            if (widget.library.window > firstWindow)
+              Note(
+                'Com mais partidas a análise demora mais, o celular esquenta e o app pode '
+                'engasgar enquanto trabalha. Deixe na tomada.',
+                color: context.colors.warn,
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Modo econômico'),

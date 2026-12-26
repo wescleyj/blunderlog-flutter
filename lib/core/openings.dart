@@ -44,6 +44,14 @@ const _pt = {
   'Nimzowitsch Defense': 'Defesa Nimzowitsch',
   'Trompowsky Attack': 'Ataque Trompowsky',
   'Van t Kruijs Opening': 'Abertura Van \'t Kruijs',
+  // Nomes que só o Lichess usa para as mesmas aberturas.
+  'Ruy Lopez': 'Ruy López',
+  'Petrov Defense': 'Defesa Petrov',
+  'Russian Game': 'Defesa Petrov',
+  'Alekhine Defense': 'Defesa Alekhine',
+  'Queens Pawn Game': 'Abertura do Peão da Dama',
+  'Kings Pawn Game': 'Abertura do Peão do Rei',
+  'Van t Kruijs': 'Abertura Van \'t Kruijs',
 };
 
 final _familyEnd = RegExp(r'^(.*?\b(?:Defense|Opening|Game|Gambit|Attack|System|Formation)\b)');
@@ -56,5 +64,19 @@ String familyFromUrl(String url) {
   // Os lances começam em "-2.Nf3" ou "...3.d4": o nome acaba antes do primeiro número.
   final name = slug.split(RegExp(r'[-.]*\d')).first.replaceAll('-', ' ').trim();
   final family = _familyEnd.firstMatch(name)?[1] ?? name;
+  return _pt[family] ?? family;
+}
+
+/// 'Caro-Kann Defense: Advance Variation' -> 'Defesa Caro-Kann': o nome do Lichess escrito como o
+/// do Chess.com, para a mesma abertura contar junta.
+String familyFromName(String name) {
+  if (name.contains('London System')) return _pt['London System']!;
+  var plain = name.split(RegExp('[:,]')).first;
+  for (final (from, to) in const [('-', ' '), ("'s ", 's '), ("'", ' '), ('é', 'e'), ('ü', 'u')]) {
+    plain = plain.replaceAll(from, to);
+  }
+  plain = plain.replaceAll(RegExp(' +'), ' ').trim();
+  if (plain == '?') return '';
+  final family = _familyEnd.firstMatch(plain)?[1] ?? plain;
   return _pt[family] ?? family;
 }
