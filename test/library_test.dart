@@ -6,6 +6,7 @@ import 'package:blunderlog/core/chesscom.dart';
 import 'package:blunderlog/core/engine.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/core/models.dart';
+import 'package:dartchess/dartchess.dart' show Chess;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -43,8 +44,11 @@ class QuietChannel implements UciChannel {
   final _lines = StreamController<String>.broadcast();
   bool closed = false;
 
+  final sent = <String>[];
+
   @override
   void send(String line) => scheduleMicrotask(() {
+    sent.add(line);
     if (line == 'uci') _lines.add('uciok');
     if (line == 'isready') _lines.add('readyok');
     if (line.startsWith('go')) {
@@ -187,6 +191,36 @@ void main() {
     expect(seen, containsAll([(1, false), (0, true)]));
     expect((library.analysing, library.deepening, library.finished), (false, false, true));
     expect(channel.closed, isTrue);
+  });
+
+  test('modo econômico usa metade dos núcleos e é lembrado', () async {
+    final channel = QuietChannel();
+    Library open() => Library(
+      folder,
+      startEngine: () async {
+        final engine = Engine(channel);
+        await engine.start(threads: 4);
+        return engine;
+      },
+    );
+    final library = open();
+    await library.load();
+    await library.setEconomy(true);
+    await library.evaluate(Chess.initial);
+    while (library.analysing) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(channel.sent, isNot(contains('setoption name Threads value 2')));
+    library.username = 'aluno';
+    Directory('${folder.path}/partidas/aluno').createSync(recursive: true);
+    library.addForTest(
+      Game.fromJson({...played(1, false).toJson(), 'status': 'pending', 'deep': false}),
+    );
+    await library.analyse();
+    expect(channel.sent, contains('setoption name Threads value 2'));
+    final again = open();
+    await again.load();
+    expect(again.economy, isTrue);
   });
 
   test('partida desconsiderada sai das lições, fica marcada e dá para voltar', () async {

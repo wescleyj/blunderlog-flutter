@@ -196,12 +196,13 @@ class PhaseChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: WrapAlignment.center,
-    spacing: 6,
+    spacing: 4,
     children: [
       for (final entry in {'': 'Tudo', ...phaseNames}.entries)
         ChoiceChip(
           label: Text(entry.value),
           showCheckmark: false,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
           selected: value == entry.key,
           onSelected: (_) => onChanged(entry.key),
         ),

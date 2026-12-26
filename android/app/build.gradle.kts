@@ -48,6 +48,8 @@ android {
         // Bibliotecas comprimidas dentro do APK: o download fica bem menor.
         jniLibs.useLegacyPackaging = true
         jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
+        // O app só usa o Stockfish "light"; os outros dois motores do pacote ficam de fora.
+        jniLibs.excludes += listOf("**/libmultistockfish_chess.so", "**/libmultistockfish_variant.so")
     }
 
     buildTypes {
@@ -66,4 +68,20 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// O chessground traz dezenas de jogos de peças e texturas de tabuleiro; o app usa o conjunto
+// padrão (cburnett) e o tabuleiro de cor lisa. O Flutter não poda recursos de pacotes.
+tasks.configureEach {
+    if (name.startsWith("copyFlutterAssets")) {
+        doLast {
+            outputs.files.asFileTree
+                .matching {
+                    include("**/packages/chessground/assets/boards/**")
+                    include("**/packages/chessground/assets/piece_sets/**")
+                    exclude("**/piece_sets/cburnett/**")
+                }
+                .forEach { it.delete() }
+        }
+    }
 }
