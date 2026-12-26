@@ -55,8 +55,8 @@ void main() {
     await tester.tap(find.text('Última'));
     await tester.pumpAndSettle();
     expect(find.text('Derrota contra rival'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Lance 1'), 200);
-    await tester.tap(find.text('Lance 1'));
+    expect(find.byKey(const Key('curva')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('curva')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Flashcards'));
