@@ -62,7 +62,7 @@ app, e pode mudar em Configurações. O widget do rei mostra a sequência: ele f
 ela está salva, radiante quando você bate a meta, e vai se irritando quando o dia passa sem
 treino (14h, 20h e 23h; a troca pode atrasar alguns minutos, para poupar bateria). Em verde, ele
 lembra a pergunta do seu ponto fraco. Ele também se veste para a manhã, a madrugada, 30 dias
-seguidos e datas como Carnaval, Páscoa e Natal.
+seguidos e datas como Carnaval, Páscoa e Natal. Há pelo menos uma roupa por mês.
 
 Para colocar: **Configurações → Adicionar à tela inicial**, ou segure um espaço vazio da tela
 inicial, toque em **Widgets** e procure **Blunderlog**.
