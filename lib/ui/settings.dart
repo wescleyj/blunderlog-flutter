@@ -94,7 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListenableBuilder(
         listenable: widget.library,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: Gap.page,
           children: [
             const Heading('Suas contas'),
             AccountFields(chessCom: _chessCom, lichess: _lichess, onSubmitted: _change),
@@ -104,6 +104,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Note('Em branco desliga o site. As partidas continuam guardadas.'),
             SyncStatus(widget.library),
+            const Heading('Aparência'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Alto contraste'),
+              subtitle: const Text('Fundo preto, letras mais claras e blocos contornados.'),
+              value: widget.library.contrast,
+              onChanged: widget.library.setContrast,
+            ),
             const Heading('Análise'),
             const Note('Quantas partidas recentes analisar'),
             Wrap(
@@ -119,10 +127,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             if (widget.library.window > firstWindow)
-              const Note(
+              Note(
                 'Com mais partidas a análise demora mais, o celular esquenta e o app pode '
                 'engasgar enquanto trabalha. Deixe na tomada.',
-                color: warn,
+                color: context.colors.warn,
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -165,7 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             if (_message.isNotEmpty) Note(_message),
             if (_release != null) ...[
-              Note('Versão ${_release!.version} disponível.', color: good),
+              Note('Versão ${_release!.version} disponível.', color: context.colors.good),
               FilledButton(
                 onPressed: () => openOutside(context, _release!.download),
                 child: const Text('Baixar pelo navegador'),

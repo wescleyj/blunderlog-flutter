@@ -104,6 +104,8 @@ Configurações. O código está em `lib/ui/tutorial.dart`.
 - Contas do Chess.com e do Lichess: trocar ou deixar em branco (as partidas de cada conta ficam
   separadas).
 - Quantas partidas analisar: 30, 50, 60, 70 ou 100.
+- Alto contraste (vem desligado): fundo preto, texto a 7:1 ou mais, blocos contornados e sem o
+  rei atrás do texto.
 - Modo econômico: o motor usa menos núcleos, esquenta menos e demora mais.
 - Atualização: o app avisa quando há versão nova e abre o APK no navegador. Quem instala é o
   Android; o app não pede permissão para instalar nada.

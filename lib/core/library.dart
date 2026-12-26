@@ -69,6 +69,9 @@ class Library extends ChangeNotifier {
   /// Usa menos núcleos do processador: esquenta menos e demora mais.
   bool economy = false;
 
+  /// Fundo preto e letras mais claras; vem desligado.
+  bool contrast = false;
+
   /// Lances já analisados da partida atual, para mostrar que está andando.
   String currentGame = '';
   int currentMove = 0;
@@ -154,6 +157,12 @@ class Library extends ChangeNotifier {
     await _saveAccount();
   }
 
+  Future<void> setContrast(bool on) async {
+    contrast = on;
+    notifyListeners();
+    await _saveAccount();
+  }
+
   File get _agenda => File('${_folder(_primary).path}/agenda.fsrs');
   final Map<String, Schedule> schedule = {};
 
@@ -190,6 +199,7 @@ class Library extends ChangeNotifier {
       final other = '${account['lichess'] ?? ''}';
       if (lichessPattern.hasMatch(other)) lichess = other;
       economy = account['economy'] == true;
+      contrast = account['contrast'] == true;
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
       // Até a 1.3.0 a janela era de cada conta.
       final saved = account['window'] ?? (account['windows'] as Map?)?[username];
@@ -275,6 +285,7 @@ class Library extends ChangeNotifier {
     'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
     'window': window,
     'economy': economy,
+    'contrast': contrast,
   });
 
   /// Importa as contas ligadas. Um nome nulo mantém o que há; vazio desliga aquele site. Um nome
