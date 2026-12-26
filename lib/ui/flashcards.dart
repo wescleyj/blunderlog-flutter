@@ -234,7 +234,13 @@ class _FlashcardState extends State<Flashcard> {
   List<_View> _views(Answer a) {
     final real = {for (final s in core.steps(move)) s.key: s};
     final better = [if (real['better'] != null) (label: 'O melhor', step: real['better']!)];
-    if (a.correct) return better;
+    if (a.correct) {
+      // A peça fica onde a pessoa pôs; o outro lance só aparece se ela pedir.
+      if (a.isBest) return better;
+      final from = tried!.from.name, to = landing(position, tried!).name;
+      final mine = core.Step('played', position.playUnchecked(tried!).fen, from, to, '');
+      return [(label: 'Seu lance', step: mine), ...better];
+    }
     final mine = a.attempt == null ? real : {for (final s in core.steps(a.attempt!)) s.key: s};
     return [
       (label: a.attempt == null ? 'Na partida' : 'Seu lance', step: mine['played']!),
@@ -245,8 +251,8 @@ class _FlashcardState extends State<Flashcard> {
 
   String _headline(Answer a) {
     final best = describe(position, parseUci(position, move.bestLine.first)!);
-    if (a.isBest) return 'É o melhor lance.';
-    if (a.correct) return 'Bom lance. O melhor era $best.';
+    if (a.isBest) return 'É o melhor lance: $best.';
+    if (a.correct) return 'Bom lance: ${describe(position, tried!)}.';
     if (tried != null) return 'Você jogou ${describe(position, tried!)}.';
     return 'O certo era $best.';
   }
@@ -295,9 +301,8 @@ class _FlashcardState extends State<Flashcard> {
                   shapes: {
                     if (view.from != null)
                       Arrow(
-                        color: (views[shown].label == 'O melhor' ? good : bad).withValues(
-                          alpha: 0.85,
-                        ),
+                        color: (result!.correct || views[shown].label == 'O melhor' ? good : bad)
+                            .withValues(alpha: 0.85),
                         orig: Square.parse(view.from!)!,
                         dest: Square.parse(view.to!)!,
                       ),
@@ -345,7 +350,17 @@ class _FlashcardState extends State<Flashcard> {
                   ),
                   Note(_headline(result), color: text),
                   if (result.why.isNotEmpty) Text(result.why),
-                  if (views.length > 1)
+                  if (result.comparison.isNotEmpty) Note(result.comparison),
+                  if (result.correct && views.length > 1)
+                    OutlinedButton(
+                      onPressed: () => setState(() => shown = 1 - shown),
+                      child: Text(
+                        shown == 1
+                            ? 'Voltar ao meu lance'
+                            : (result.equal ? 'Ver o outro lance' : 'Ver o melhor lance'),
+                      ),
+                    ),
+                  if (!result.correct && views.length > 1)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Wrap(
@@ -360,7 +375,7 @@ class _FlashcardState extends State<Flashcard> {
                         ],
                       ),
                     ),
-                  if (view != null) Note(view.text),
+                  if (view != null && !result.correct) Note(view.text),
                   Note(
                     'Você já errou aqui ${item.errors == 1 ? '1 vez' : '${item.errors} vezes'}. '
                     'Antes de jogar, pergunte: ${lessons[move.kind]!.question}',
