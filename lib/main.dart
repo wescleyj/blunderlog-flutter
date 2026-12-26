@@ -4,7 +4,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'core/library.dart';
 import 'core/phone_engine.dart';
+import 'ui/flashcards.dart';
 import 'ui/screens.dart';
+import 'ui/settings.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -71,35 +73,53 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
         final library = widget.library;
         // Só sai da entrada quando uma conta trouxe dados.
         if (library.username.isEmpty) return Welcome(library);
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(const ['Lições', 'Última partida', 'Partidas'][tab]),
-            actions: [
-              IconButton(
-                tooltip: 'Atualizar',
-                onPressed: library.importing ? null : library.sync,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: switch (tab) {
-              0 => Home(library),
-              1 => switch (library.games.firstOrNull) {
-                null => const Center(child: Text('Nenhuma partida ainda.')),
-                final last => GameBody(library, last.id, title: true, key: ValueKey(last.id)),
+        // O gesto de voltar, numa aba, leva às lições antes de fechar o app.
+        return PopScope(
+          canPop: tab == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) setState(() => tab = 0);
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(const ['Lições', 'Última partida', 'Flashcards', 'Partidas'][tab]),
+              actions: [
+                IconButton(
+                  tooltip: 'Atualizar',
+                  onPressed: library.importing ? null : library.sync,
+                  icon: const Icon(Icons.refresh),
+                ),
+                Builder(
+                  builder: (context) => IconButton(
+                    tooltip: 'Configurações',
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(library))),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: switch (tab) {
+                0 => Home(library),
+                1 => switch (library.games.firstOrNull) {
+                  null => const Center(child: Text('Nenhuma partida ainda.')),
+                  final last => GameBody(library, last.id, title: true, key: ValueKey(last.id)),
+                },
+                2 => Flashcards(library),
+                _ => Games(library),
               },
-              _ => Games(library),
-            },
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: tab,
-            onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lições'),
-              NavigationDestination(icon: Icon(Icons.bolt_outlined), label: 'Última'),
-              NavigationDestination(icon: Icon(Icons.history), label: 'Partidas'),
-            ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (i) => setState(() => tab = i),
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lições'),
+                NavigationDestination(icon: Icon(Icons.bolt_outlined), label: 'Última'),
+                NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Flashcards'),
+                NavigationDestination(icon: Icon(Icons.history), label: 'Partidas'),
+              ],
+            ),
           ),
         );
       },
