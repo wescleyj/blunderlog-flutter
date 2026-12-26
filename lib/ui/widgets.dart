@@ -22,6 +22,20 @@ String when(DateTime value) {
   return '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
 }
 
+/// Abre no navegador. Um aparelho sem navegador, ou que recuse, recebe um aviso.
+Future<void> openOutside(BuildContext context, Uri address) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(address, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Cai no aviso abaixo.
+  }
+  if (!opened) {
+    messenger?.showSnackBar(const SnackBar(content: Text('Não consegui abrir o navegador.')));
+  }
+}
+
 class Heading extends StatelessWidget {
   const Heading(this.value, {super.key});
   final String value;
@@ -118,30 +132,33 @@ class Tally extends StatelessWidget {
     final wrong = (errors / reached * total).round().clamp(1, total);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      // Wrap: com a letra grande, as marcas descem em vez de vazar da tela.
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        runSpacing: 4,
         children: [
-          Text.rich(
-            TextSpan(
-              text: 'Errou ',
-              children: [
-                TextSpan(
-                  text: '$errors de $reached',
-                  style: const TextStyle(color: bad, fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text.rich(
+              TextSpan(
+                text: 'Errou ',
+                children: [
+                  TextSpan(
+                    text: '$errors de $reached',
+                    style: const TextStyle(color: bad, fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: 12),
           for (var i = 0; i < total; i++)
-            Flexible(
-              child: Container(
-                height: 10,
-                margin: const EdgeInsets.only(right: 4),
-                constraints: const BoxConstraints(maxWidth: 44),
-                decoration: BoxDecoration(
-                  color: i < wrong ? bad : raised,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+            Container(
+              width: 16,
+              height: 10,
+              decoration: BoxDecoration(
+                color: i < wrong ? bad : raised,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
         ],
@@ -332,7 +349,7 @@ class _WalkthroughState extends State<Walkthrough> {
                 // Deitado, o tabuleiro encolhe para os botões continuarem à vista.
                 size: math.min(
                   box.maxWidth.clamp(0, 440),
-                  math.max(180, MediaQuery.sizeOf(context).height - 170),
+                  math.max(160, MediaQuery.sizeOf(context).height - 190),
                 ),
                 orientation: game.color == 'white' ? Side.white : Side.black,
                 fen: step.fen,
@@ -397,8 +414,7 @@ class _WalkthroughState extends State<Walkthrough> {
                 tooltip: 'Abrir a partida no Chess.com',
                 iconSize: 18,
                 icon: const Icon(Icons.open_in_new),
-                onPressed: () =>
-                    launchUrl(Uri.parse(game.url), mode: LaunchMode.externalApplication),
+                onPressed: () => openOutside(context, Uri.parse(game.url)),
               ),
           ],
         ),

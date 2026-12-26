@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/library.dart';
 import '../core/update.dart';
@@ -101,8 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (_release != null) ...[
               Note('Versão ${_release!.version} disponível.', color: good),
               FilledButton(
-                onPressed: () =>
-                    launchUrl(_release!.download, mode: LaunchMode.externalApplication),
+                onPressed: () => openOutside(context, _release!.download),
                 child: const Text('Baixar pelo navegador'),
               ),
               const Note(installHint),

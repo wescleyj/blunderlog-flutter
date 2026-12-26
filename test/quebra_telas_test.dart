@@ -142,6 +142,8 @@ void main() {
     await tester.tap(find.text('Última'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Lance 1'), 100);
+    await tester.ensureVisible(find.text('Lance 1'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Lance 1'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(StaticChessboard)).height, lessThan(260));

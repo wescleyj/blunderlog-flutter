@@ -8,6 +8,7 @@ import 'dart:math';
 
 import 'package:blunderlog/core/chesscom.dart';
 import 'package:blunderlog/core/library.dart';
+import 'package:blunderlog/core/update.dart';
 import 'package:blunderlog/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,16 @@ void main() {
       for (var n = 0; n < 6; n++) {
         library.addForTest(played(n, n.isEven));
       }
-      await tester.pumpWidget(BlunderlogApp(library));
+      // Nas sementes ímpares, o aviso de versão nova aparece no meio da bagunça.
+      final release = Release('9.0.0', Uri.parse(releasesPage), ['Uma novidade']);
+      await tester.pumpWidget(
+        BlunderlogApp(
+          library,
+          update: seed.isOdd
+              ? (skipped: File('${folder.path}/adiada'), find: () async => release)
+              : null,
+        ),
+      );
 
       final trail = <String>[];
       final stacks = <String>[];
