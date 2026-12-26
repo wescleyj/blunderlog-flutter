@@ -13,6 +13,7 @@ import '../core/library.dart';
 import '../core/models.dart';
 import '../core/training.dart';
 import 'king.dart';
+import 'streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -54,8 +55,18 @@ class _FlashcardsState extends State<Flashcards> {
     phase: widget.phase,
   );
 
-  void _start() => setState(() {
-    cards = _session().cards;
+  /// Sem nada vencido, a revisão extra ignora a agenda: o dia ainda pode ser cumprido.
+  void _start({bool extra = false}) => setState(() {
+    cards = extra
+        ? buildSession(
+            widget.library.insights,
+            const {},
+            DateTime.now().toUtc(),
+            color: color,
+            kind: widget.kind,
+            phase: widget.phase,
+          ).cards
+        : _session().cards;
     index = 0;
     hits = 0;
     streak = 0;
@@ -102,13 +113,16 @@ class _FlashcardsState extends State<Flashcards> {
                   streak: streak,
                   onAnswer: () => setState(() => answered = true),
                   // Dois toques no mesmo instante não podem pular um cartão.
-                  onDone: (correct) => setState(() {
+                  onDone: (correct) {
                     if (index != current) return;
-                    if (correct) hits++;
-                    streak = correct ? streak + 1 : 0;
-                    answered = false;
-                    index++;
-                  }),
+                    setState(() {
+                      if (correct) hits++;
+                      streak = correct ? streak + 1 : 0;
+                      answered = false;
+                      index++;
+                    });
+                    if (index == running.length) offerKing(context, widget.library.streak);
+                  },
                 ),
               ),
             ],
@@ -121,11 +135,13 @@ class _FlashcardsState extends State<Flashcards> {
       padding: const EdgeInsets.all(16),
       children: [
         ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
-        const SizedBox(height: 32),
+        const SizedBox(height: 12),
+        StreakLine(widget.library.streak),
+        const SizedBox(height: 20),
         if (running != null) ...[
           Heading('Você acertou $hits de ${running.length}.'),
           if (session.cards.isNotEmpty)
-            FilledButton(onPressed: _start, child: const Text('Continuar treinando')),
+            FilledButton(onPressed: () => _start(), child: const Text('Continuar treinando')),
         ] else if (session.cards.isNotEmpty) ...[
           const Icon(Icons.style_outlined, size: 56, color: brand),
           Text(
@@ -137,7 +153,7 @@ class _FlashcardsState extends State<Flashcards> {
           ),
           const Note('Posições das suas partidas. Jogue o lance que você faria.'),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _start, child: const Text('Começar')),
+          FilledButton(onPressed: () => _start(), child: const Text('Começar')),
         ] else if (session.total == 0)
           const Note(
             'Não há posições para revisar aqui. Elas aparecem depois que suas partidas forem '
@@ -148,6 +164,11 @@ class _FlashcardsState extends State<Flashcards> {
             session.nextDue == null
                 ? 'Você está em dia.'
                 : 'Você está em dia. A próxima revisão é em ${when(session.nextDue!)}.',
+          ),
+        if (session.cards.isEmpty && session.total > 0)
+          OutlinedButton(
+            onPressed: () => _start(extra: true),
+            child: const Text('Revisão extra'),
           ),
         const SizedBox(height: 24),
         KingPeek(

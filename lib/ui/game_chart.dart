@@ -16,10 +16,13 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class GameChart extends StatefulWidget {
-  const GameChart(this.game, this.timeline, {super.key, this.mood});
+  const GameChart(this.game, this.timeline, {super.key, this.mood, this.onErrorSeen});
 
   /// A reação do rei a um erro seu; sem ela, ele não aparece nos seus lances.
   final Mood Function(Move move)? mood;
+
+  /// Um erro da pessoa que ela viu depois de tocar na curva.
+  final ValueChanged<Move>? onErrorSeen;
   final Game game;
   final Timeline timeline;
 
@@ -50,7 +53,18 @@ class _GameChartState extends State<GameChart> {
         chosen = swing.ply;
       }
     }
+    _see(ply, chosen);
     if (chosen != ply) setState(() => ply = chosen);
+  }
+
+  /// Só conta depois de um toque: abrir a partida não é treinar. Vale o que estava na tela e o
+  /// escolhido; quem conta não soma o mesmo erro duas vezes.
+  void _see(int shown, int chosen) {
+    for (final move in widget.game.moves) {
+      if (move.isError && (move.ply == shown || move.ply == chosen)) {
+        widget.onErrorSeen?.call(move);
+      }
+    }
   }
 
   @override

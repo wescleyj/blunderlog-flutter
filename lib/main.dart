@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'core/king_widget.dart';
 import 'core/analyzer.dart' show Human;
+import 'core/insights.dart';
+import 'core/lessons.dart';
 import 'core/library.dart';
 import 'core/maia.dart';
 import 'core/phone_engine.dart';
@@ -15,6 +18,7 @@ import 'ui/king.dart';
 import 'ui/patterns.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
+import 'ui/streak.dart';
 import 'ui/theme.dart';
 import 'ui/update_dialog.dart';
 
@@ -36,11 +40,14 @@ Future<void> main() async {
   );
   await library.load();
   final skipped = File('${directory.path}/versao_adiada');
-  runApp(BlunderlogApp(library, update: (skipped: skipped, find: null)));
+  runApp(BlunderlogApp(library, update: (skipped: skipped, find: null), askGoal: true));
 }
 
 class BlunderlogApp extends StatefulWidget {
-  const BlunderlogApp(this.library, {super.key, this.update});
+  const BlunderlogApp(this.library, {super.key, this.update, this.askGoal = false});
+
+  /// Perguntar a meta do dia a quem ainda não escolheu; os testes de tela ligam quando querem.
+  final bool askGoal;
   final Library library;
 
   /// Onde procurar versão nova ao abrir; nos testes fica nulo e nada vai à rede.
@@ -60,6 +67,44 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _refresh();
     _checkUpdate();
+    widget.library.streak.addListener(_trained);
+    widget.library.addListener(_changed);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _changed());
+    kingChannel.setMethodCallHandler((call) async {
+      if (call.method == 'open') _train();
+    });
+    _publish();
+  }
+
+  /// Toque no widget: direto para os flashcards.
+  void _train() {
+    navigator.currentState?.popUntil((route) => route.isFirst);
+    setState(() => tab = 1);
+  }
+
+  Future<void> _publish() async {
+    if (await openedFromKing() && mounted) _train();
+    await publishKing(widget.library.streak);
+  }
+
+  void _trained() => publishKing(widget.library.streak);
+
+  Insights? _insights;
+  bool _asking = false;
+
+  /// Atualiza a pergunta do ponto fraco e, na primeira vez, pergunta a meta.
+  Future<void> _changed() async {
+    final library = widget.library;
+    if (!mounted || library.username.isEmpty) return;
+    if (!identical(_insights, library.insights)) {
+      _insights = library.insights;
+      final top = _insights!.ranking().firstOrNull;
+      library.streak.setQuestion(top == null ? '' : lessons[top.kind]!.question);
+    }
+    final context = navigator.currentState?.overlay?.context;
+    if (!widget.askGoal || _asking || library.streak.goalChosen || context == null) return;
+    _asking = true;
+    await askGoal(context, library.streak);
   }
 
   Future<void> _checkUpdate() async {
@@ -74,13 +119,17 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.library.streak.removeListener(_trained);
+    widget.library.removeListener(_changed);
     super.dispose();
   }
 
   // Abrir (ou voltar ao) app depois de jogar já busca a partida nova.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state != AppLifecycleState.resumed) return;
+    _refresh();
+    publishKing(widget.library.streak); // o dia pode ter virado
   }
 
   void _refresh() {

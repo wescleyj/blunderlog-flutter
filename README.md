@@ -54,6 +54,19 @@ foi publicada.
 O lance que o app ensina é sempre aprovado pelo Stockfish. Quando há mais de um, a rede
 [Maia](docs/maia.md) escolhe o que uma pessoa mais provavelmente faria.
 
+## O rei e a sequência de dias
+
+**Rever 1 erro por dia mantém a sequência**: um flashcard respondido (certo ou errado) ou um erro
+seu aberto na curva de uma partida. Você escolhe a meta do dia (3, 5, 10, 15 ou 20) ao abrir o
+app, e pode mudar em Configurações. O widget do rei mostra a sequência: ele fica contente quando
+ela está salva, radiante quando você bate a meta, e vai se irritando quando o dia passa sem
+treino (14h, 20h e 23h; a troca pode atrasar alguns minutos, para poupar bateria). Em verde, ele
+lembra a pergunta do seu ponto fraco. Ele também se veste para a manhã, a madrugada, 30 dias
+seguidos e datas como Carnaval, Páscoa e Natal.
+
+Para colocar: **Configurações → Adicionar à tela inicial**, ou segure um espaço vazio da tela
+inicial, toque em **Widgets** e procure **Blunderlog**.
+
 Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do adversário e o que
 era melhor.
 
@@ -110,6 +123,7 @@ flutter build apk --release --target-platform android-arm64
 
 A compilação baixa a rede neural de `tests.stockfishchess.org`. Publicação de versões e
 assinatura: [docs/versoes.md](docs/versoes.md).
+Sequência, widget do rei e convite: [docs/rei.md](docs/rei.md).
 
 ## Licença
 

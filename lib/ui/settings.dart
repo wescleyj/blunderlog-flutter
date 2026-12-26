@@ -4,9 +4,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../core/king_widget.dart';
 import '../core/library.dart';
 import '../core/update.dart';
 import 'king.dart';
+import 'streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -45,6 +47,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.library.sync(_name.text);
     // A pessoa pode ter saído da tela enquanto as partidas chegavam.
     if (mounted && widget.library.syncError.isEmpty) _name.clear();
+  }
+
+  Future<void> _pin() async {
+    if (await canInvite()) return pinKing();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Se o rei ainda não está lá: segure a tela inicial, toque em Widgets e em Blunderlog.',
+        ),
+      ),
+    );
   }
 
   Future<void> _check() async {
@@ -99,6 +113,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: widget.library.economy,
               onChanged: widget.library.setEconomy,
             ),
+            const Heading('Meta do dia'),
+            ListenableBuilder(
+              listenable: widget.library.streak,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GoalChips(
+                    value: widget.library.streak.goal,
+                    onChanged: widget.library.streak.setGoal,
+                  ),
+                  const Note(goalRule),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pergunta do foco no widget'),
+                    subtitle: const Text('Em verde, a pergunta do seu ponto fraco.'),
+                    value: widget.library.streak.focus,
+                    onChanged: widget.library.streak.setFocus,
+                  ),
+                ],
+              ),
+            ),
+            const Heading('Widget'),
+            const Note('O rei na tela inicial mostra se o treino de hoje já foi feito.'),
+            FilledButton.tonal(onPressed: _pin, child: const Text('Adicionar à tela inicial')),
             const Heading('Atualização'),
             Note(_version.isEmpty ? '' : 'Versão instalada: $_version'),
             FilledButton.tonal(
