@@ -45,7 +45,7 @@ class _WelcomeState extends State<Welcome> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Gap.xl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
@@ -57,7 +57,7 @@ class _WelcomeState extends State<Welcome> {
                 ),
                 const Text(
                   'Blunderlog',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
                 ),
                 const Note(
                   'Descubra os erros que você mais repete. Suas partidas são analisadas '
@@ -71,10 +71,7 @@ class _WelcomeState extends State<Welcome> {
                   enableSuggestions: false,
                   textInputAction: TextInputAction.go,
                   onSubmitted: (_) => _start(),
-                  decoration: const InputDecoration(
-                    labelText: 'Seu usuário no Chess.com',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(labelText: 'Seu usuário no Chess.com'),
                 ),
                 FilledButton(
                   onPressed: widget.library.importing ? null : _start,
@@ -115,7 +112,7 @@ class _HomeState extends State<Home> {
       // Sem partida analisada ainda, ele espera junto.
       mood: library.analysed == 0 ? Mood.waiting : Mood.curious,
       child: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: Gap.page,
         children: [
           ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
           PhaseChips(value: phase, onChanged: (p) => setState(() => phase = p)),
@@ -144,8 +141,8 @@ class _HomeState extends State<Home> {
               alert: row.relapse,
               children: [
                 Text(lessons[row.kind]!.what),
-                if (row.trend == 'down') const Note('Diminuindo', color: good),
-                if (row.trend == 'up') const Note('Aumentando', color: bad),
+                if (row.trend == 'down') Note('Diminuindo', color: context.colors.good),
+                if (row.trend == 'up') Note('Aumentando', color: context.colors.bad),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () =>
@@ -186,7 +183,7 @@ class _HomeState extends State<Home> {
     title: Text('${r.example.game.opening}, lance ${r.example.move.moveNumber}'),
     subtitle: Text(
       '${r.state.relapse ? 'Retrocedeu, ' : ''}errou ${r.errors} de ${r.reached}',
-      style: const TextStyle(color: muted),
+      style: TextStyle(color: context.colors.muted),
     ),
     onTap: () => _open(
       context,
@@ -208,7 +205,7 @@ class PositionScreen extends StatelessWidget {
     appBar: AppBar(title: Text(lessons[position.example.move.kind]!.title)),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: Gap.page,
         children: [
           Row(
             children: [
@@ -279,7 +276,7 @@ class _LessonScreenState extends State<LessonScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(12),
+          padding: Gap.page,
           children: [
             Row(
               children: [
@@ -316,16 +313,16 @@ Future<void> _tips(BuildContext context, Lesson lesson) => showModalBottomSheet<
   showDragHandle: true,
   builder: (context) => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(lesson.question, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+          Text(lesson.question, style: Theme.of(context).textTheme.titleMedium),
           const Heading('Não faça'),
           Text(lesson.avoid),
           const Heading('Faça assim'),
           for (var i = 0; i < lesson.todo.length; i++)
-            Note('${i + 1}. ${lesson.todo[i]}', color: text),
+            Note('${i + 1}. ${lesson.todo[i]}', color: context.colors.text),
         ],
       ),
     ),
@@ -348,7 +345,7 @@ class _GamesState extends State<Games> {
     final library = widget.library;
     final games = library.games.where((g) => color.isEmpty || g.color == color).toList();
     return ListView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: Gap.page,
       itemCount: games.length + 1 + (library.older > 0 ? 1 : 0),
       itemBuilder: (context, i) {
         if (i == 0) {
@@ -356,6 +353,7 @@ class _GamesState extends State<Games> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
+              const SizedBox(height: Gap.s),
               SyncStatus(library),
               if (games.isEmpty) const Note('Nenhuma partida com esse filtro.'),
             ],
@@ -422,7 +420,7 @@ class GameBody extends StatelessWidget {
           : null;
       final timeline = game.status == GameStatus.done ? Timeline.of(game) : null;
       return ListView(
-        padding: const EdgeInsets.all(12),
+        padding: Gap.page,
         children: [
           if (title)
             Padding(
@@ -436,7 +434,10 @@ class GameBody extends StatelessWidget {
             ),
           Note('${game.opening.isEmpty ? '' : '${game.opening}, '}${when(game.playedAt)}'),
           if (game.ignored)
-            const Note('Desconsiderada: não conta nas lições nem nos flashcards.', color: warn),
+            Note(
+              'Desconsiderada: não conta nas lições nem nos flashcards.',
+              color: context.colors.warn,
+            ),
           if (game.status == GameStatus.pending) ...[
             const Center(child: KingFace(Mood.waiting, height: 72)),
             Note(
@@ -451,7 +452,7 @@ class GameBody extends StatelessWidget {
                 onPressed: () => library.analyseGame(id),
                 child: const Text('Analisar esta partida'),
               ),
-            if (library.currentGame == id) const LinearProgressIndicator(color: brand),
+            if (library.currentGame == id) const LinearProgressIndicator(),
           ],
           if (timeline != null)
             GameChart(
@@ -479,7 +480,7 @@ class GameBody extends StatelessWidget {
                 if (takeaway.relapse) const Note('Retrocedeu: este erro tinha sumido'),
                 if (takeaway.timesBefore > 0)
                   Note('${_count(takeaway.timesBefore, 'vez', 'vezes')} antes'),
-                Note(takeaway.lesson.question, color: warn),
+                Note(takeaway.lesson.question, color: context.colors.warn),
                 Text(takeaway.lesson.avoid),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -515,7 +516,7 @@ class _IgnoreButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
-    icon: Icon(game.ignored ? Icons.undo : Icons.block, color: muted),
+    icon: Icon(game.ignored ? Icons.undo : Icons.block, color: context.colors.muted),
     onPressed: () => _setIgnored(context, library, game.id, !game.ignored),
   );
 }

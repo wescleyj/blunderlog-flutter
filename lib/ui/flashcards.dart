@@ -82,7 +82,7 @@ class _FlashcardsState extends State<Flashcards> {
         eyes: 70,
         show: !answered,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, 0),
           child: Column(
             children: [
               Row(
@@ -95,13 +95,7 @@ class _FlashcardsState extends State<Flashcards> {
                     }),
                     icon: const Icon(Icons.close),
                   ),
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: index / running.length,
-                      color: brand,
-                      backgroundColor: raised,
-                    ),
-                  ),
+                  Expanded(child: LinearProgressIndicator(value: index / running.length)),
                   Note('  ${index + 1} de ${running.length}'),
                 ],
               ),
@@ -132,24 +126,24 @@ class _FlashcardsState extends State<Flashcards> {
     }
     final session = _session();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: Gap.page,
       children: [
         ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gap.m),
         StreakLine(widget.library.streak),
-        const SizedBox(height: 20),
+        const SizedBox(height: Gap.xl),
         if (running != null) ...[
           Heading('Você acertou $hits de ${running.length}.'),
           if (session.cards.isNotEmpty)
             FilledButton(onPressed: () => _start(), child: const Text('Continuar treinando')),
         ] else if (session.cards.isNotEmpty) ...[
-          const Icon(Icons.style_outlined, size: 56, color: brand),
+          Icon(Icons.style_outlined, size: 56, color: context.colors.brand),
           Text(
             session.cards.length == 1
                 ? '1 posição para revisar'
                 : '${session.cards.length} posições para revisar',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const Note('Posições das suas partidas. Jogue o lance que você faria.'),
           const SizedBox(height: 12),
@@ -166,10 +160,7 @@ class _FlashcardsState extends State<Flashcards> {
                 : 'Você está em dia. A próxima revisão é em ${when(session.nextDue!)}.',
           ),
         if (session.cards.isEmpty && session.total > 0)
-          OutlinedButton(
-            onPressed: () => _start(extra: true),
-            child: const Text('Revisão extra'),
-          ),
+          OutlinedButton(onPressed: () => _start(extra: true), child: const Text('Revisão extra')),
         const SizedBox(height: 24),
         KingPeek(
           mood: running == null
@@ -361,8 +352,9 @@ class _FlashcardState extends State<Flashcard> {
                   shapes: {
                     if (view.from != null)
                       Arrow(
-                        color: (result!.correct || views[shown].label == 'O melhor' ? good : bad)
-                            .withValues(alpha: 0.85),
+                        color:
+                            (result!.correct || views[shown].label == 'O melhor' ? arrowGood : bad)
+                                .withValues(alpha: 0.85),
                         orig: Square.parse(view.from!)!,
                         dest: Square.parse(view.to!)!,
                       ),
@@ -380,7 +372,7 @@ class _FlashcardState extends State<Flashcard> {
             '${game.opening.isEmpty ? '' : '${game.opening}, '}lance ${move.moveNumber}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: muted),
+            style: TextStyle(color: context.colors.muted),
           ),
         ];
         final below = <Widget>[
@@ -394,7 +386,7 @@ class _FlashcardState extends State<Flashcard> {
                 if (result == null) ...[
                   const Text('Qual é o seu lance? Arraste a peça ou toque nela.'),
                   if (checking) const Note('Conferindo…'),
-                  if (error.isNotEmpty) Note(error, color: bad),
+                  if (error.isNotEmpty) Note(error, color: context.colors.bad),
                   OutlinedButton(
                     onPressed: checking ? null : () => _send(null),
                     child: const Text('Não sei, mostrar'),
@@ -406,16 +398,16 @@ class _FlashcardState extends State<Flashcard> {
                         child: Text(
                           result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
                           style: TextStyle(
-                            color: result.correct ? good : bad,
+                            color: result.correct ? context.colors.good : context.colors.bad,
                             fontSize: 20,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       KingFace(_mood(result), height: 44),
                     ],
                   ),
-                  Note(_headline(result), color: text),
+                  Note(_headline(result), color: context.colors.text),
                   if (result.why.isNotEmpty) Text(result.why),
                   if (result.comparison.isNotEmpty) Note(result.comparison),
                   if (result.correct && views.length > 1)

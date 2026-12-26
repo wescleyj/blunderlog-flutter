@@ -14,7 +14,6 @@ import '../core/models.dart';
 import 'theme.dart';
 
 const resultLabel = {'win': 'Vitória', 'loss': 'Derrota', 'draw': 'Empate'};
-const _resultColor = {'win': good, 'loss': bad, 'draw': muted};
 
 String when(DateTime value) {
   final d = value.toLocal();
@@ -41,19 +40,21 @@ class Heading extends StatelessWidget {
   final String value;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16, bottom: 8),
-    child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.only(top: Gap.xl, bottom: Gap.s),
+    child: Text(value, style: Theme.of(context).textTheme.titleMedium),
   );
 }
 
 class Note extends StatelessWidget {
-  const Note(this.value, {super.key, this.color = muted});
+  const Note(this.value, {super.key, this.color});
   final String value;
-  final Color color;
+
+  /// Sem cor, é o cinza de apoio do tema.
+  final Color? color;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Text(value, style: TextStyle(color: color)),
+    padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+    child: Text(value, style: TextStyle(color: color ?? context.colors.muted)),
   );
 }
 
@@ -78,13 +79,13 @@ class Fold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     child: ExpansionTile(
       shape: const Border(),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (subtitle != null) Text(subtitle!, style: const TextStyle(color: muted, fontSize: 13)),
+          if (subtitle != null)
+            Text(subtitle!, style: TextStyle(color: context.colors.muted, fontSize: 13)),
           Row(
             children: [
               Expanded(
@@ -94,24 +95,24 @@ class Fold extends StatelessWidget {
               if (aside != null)
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
-                  child: Text(aside!, style: TextStyle(color: alert ? bad : muted, fontSize: 13)),
+                  child: Text(
+                    aside!,
+                    style: TextStyle(
+                      color: alert ? context.colors.bad : context.colors.muted,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
             ],
           ),
           if (meter != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: LinearProgressIndicator(
-                value: meter,
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(9),
-                backgroundColor: raised,
-                color: brand,
-              ),
+              padding: const EdgeInsets.only(top: Gap.s),
+              child: LinearProgressIndicator(value: meter),
             ),
         ],
       ),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      childrenPadding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     ),
@@ -128,7 +129,7 @@ class Tally extends StatelessWidget {
     final total = reached.clamp(1, 12);
     final wrong = (errors / reached * total).round().clamp(1, total);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: Gap.s),
       // Wrap: com a letra grande, as marcas descem em vez de vazar da tela.
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -143,7 +144,11 @@ class Tally extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$errors de $reached',
-                    style: const TextStyle(color: bad, fontSize: 18, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      color: context.colors.bad,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -154,8 +159,8 @@ class Tally extends StatelessWidget {
               width: 16,
               height: 10,
               decoration: BoxDecoration(
-                color: i < wrong ? bad : raised,
-                borderRadius: BorderRadius.circular(3),
+                color: i < wrong ? context.colors.bad : context.colors.raised,
+                borderRadius: BorderRadius.circular(Corner.tiny),
               ),
             ),
         ],
@@ -223,10 +228,13 @@ class Badge2 extends StatelessWidget {
       margin: const EdgeInsets.only(left: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(Corner.mark)),
       child: Text(
         '$count',
-        style: TextStyle(fontWeight: FontWeight.w800, color: color == raised ? text : onBrand),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: color == context.colors.raised ? context.colors.text : context.colors.onBrand,
+        ),
       ),
     ),
   );
@@ -248,9 +256,9 @@ class GameRow extends StatelessWidget {
   /// Desconsiderar (ou voltar a considerar) sem abrir a partida.
   final VoidCallback? onIgnore;
 
-  Widget _errors() {
+  Widget _errors(Palette c) {
     if (game.ignored) {
-      return const Text('Desconsiderada', style: TextStyle(color: muted, fontSize: 13));
+      return Text('Desconsiderada', style: TextStyle(color: c.muted, fontSize: 13));
     }
     if (game.status != GameStatus.done) {
       final label = switch (game.status) {
@@ -263,89 +271,99 @@ class GameRow extends StatelessWidget {
               ? 'Na fila'
               : 'Não analisada',
       };
-      return Text(label, style: const TextStyle(color: muted, fontSize: 13));
+      return Text(label, style: TextStyle(color: c.muted, fontSize: 13));
     }
     final blunders = game.count('blunder'), mistakes = game.count('mistake');
     final slips = game.count('inaccuracy');
     if (blunders + mistakes + slips == 0) {
-      return const Text('Sem erros', style: TextStyle(color: good, fontSize: 13));
+      return Text('Sem erros', style: TextStyle(color: c.good, fontSize: 13));
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (blunders > 0) Badge2(blunders, bad, 'erros graves'),
-        if (mistakes > 0) Badge2(mistakes, warn, 'erros'),
-        if (slips > 0) Badge2(slips, raised, 'imprecisões'),
+        if (blunders > 0) Badge2(blunders, c.bad, 'erros graves'),
+        if (mistakes > 0) Badge2(mistakes, c.warn, 'erros'),
+        if (slips > 0) Badge2(slips, c.raised, 'imprecisões'),
       ],
     );
   }
 
   /// Sem limite, a letra grande fazia o lado direito engolir a linha inteira.
-  Widget _limited(double width) => ConstrainedBox(
+  Widget _limited(Palette c, double width) => ConstrainedBox(
     constraints: BoxConstraints(maxWidth: width),
-    child: FittedBox(fit: BoxFit.scaleDown, child: _errors()),
+    child: FittedBox(fit: BoxFit.scaleDown, child: _errors(c)),
   );
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      onTap: onTap,
-      contentPadding: EdgeInsets.only(left: 16, right: onIgnore == null ? 16 : 4),
-      horizontalTitleGap: 8,
-      leading: SizedBox(
-        width: 58,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            resultLabel[game.result]!,
-            style: TextStyle(color: _resultColor[game.result], fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
-      title: Text(game.opponent, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Row(
-        children: [
-          Semantics(
-            label: game.color == 'white' ? 'de brancas' : 'de pretas',
-            child: Container(
-              width: 11,
-              height: 11,
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                color: game.color == 'white' ? Colors.white : Colors.black,
-                border: Border.all(color: muted),
-                borderRadius: BorderRadius.circular(3),
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Card(
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: EdgeInsets.only(left: 16, right: onIgnore == null ? 16 : 4),
+        horizontalTitleGap: 8,
+        leading: SizedBox(
+          width: 58,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              resultLabel[game.result]!,
+              style: TextStyle(
+                color: switch (game.result) {
+                  'win' => c.good,
+                  'loss' => c.bad,
+                  _ => c.muted,
+                },
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          Flexible(
-            child: Text(
-              when(game.playedAt),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: muted),
-            ),
-          ),
-        ],
-      ),
-      trailing: onIgnore == null
-          ? _limited(110)
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _limited(96),
-                // Afastado das contagens, para não ser tocado sem querer.
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
-                  icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 20, color: muted),
-                  onPressed: onIgnore,
+        ),
+        title: Text(game.opponent, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Row(
+          children: [
+            Semantics(
+              label: game.color == 'white' ? 'de brancas' : 'de pretas',
+              child: Container(
+                width: 11,
+                height: 11,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: game.color == 'white' ? Colors.white : Colors.black,
+                  border: Border.all(color: c.muted),
+                  borderRadius: BorderRadius.circular(Corner.tiny),
                 ),
-              ],
+              ),
             ),
-    ),
-  );
+            Flexible(
+              child: Text(
+                when(game.playedAt),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.muted),
+              ),
+            ),
+          ],
+        ),
+        trailing: onIgnore == null
+            ? _limited(c, 110)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _limited(c, 96),
+                  // Afastado das contagens, para não ser tocado sem querer.
+                  const SizedBox(width: Gap.s),
+                  IconButton(
+                    tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
+                    icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 20, color: c.muted),
+                    onPressed: onIgnore,
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// Um erro contado em passos, um tabuleiro por passo, com setas para avançar.
@@ -404,7 +422,7 @@ class _WalkthroughState extends State<Walkthrough> {
                 shapes: {
                   if (step.from != null)
                     Arrow(
-                      color: (step.key == 'better' ? good : bad).withValues(alpha: 0.85),
+                      color: (step.key == 'better' ? arrowGood : bad).withValues(alpha: 0.85),
                       orig: Square.parse(step.from!)!,
                       dest: Square.parse(step.to!)!,
                     ),
@@ -415,10 +433,10 @@ class _WalkthroughState extends State<Walkthrough> {
         ),
         // Um botão por situação: dá para ir direto a qualquer uma.
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: Gap.xs),
           child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: 4,
+            spacing: Gap.xs,
             children: [
               for (var i = 0; i < steps.length; i++)
                 ChoiceChip(
@@ -427,8 +445,8 @@ class _WalkthroughState extends State<Walkthrough> {
                   label: Text(names[steps[i].key]!),
                   labelStyle: TextStyle(
                     color: steps[i].key == 'better'
-                        ? good
-                        : (steps[i].key == 'before' ? text : bad),
+                        ? context.colors.good
+                        : (steps[i].key == 'before' ? context.colors.text : context.colors.bad),
                     fontWeight: FontWeight.w700,
                   ),
                   showCheckmark: false,
@@ -443,16 +461,16 @@ class _WalkthroughState extends State<Walkthrough> {
           Text(
             step.line,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: muted),
+            style: TextStyle(color: context.colors.muted),
           ),
-        const SizedBox(height: 6),
+        const SizedBox(height: Gap.s),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
                 'Lance ${widget.move.moveNumber} contra ${game.opponent}',
-                style: const TextStyle(color: muted, fontSize: 13),
+                style: TextStyle(color: context.colors.muted, fontSize: 13),
               ),
             ),
             if (game.url.isNotEmpty)
@@ -479,7 +497,7 @@ class SyncStatus extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final message in [library.syncError, library.engineError])
-        if (message.isNotEmpty) Note(message, color: bad),
+        if (message.isNotEmpty) Note(message, color: context.colors.bad),
       if (library.importing) const Note('Buscando partidas no Chess.com…'),
       if (library.analysing && library.waiting > 0) ...[
         Note(
@@ -488,13 +506,11 @@ class SyncStatus extends StatelessWidget {
         ),
         LinearProgressIndicator(
           value: 1 - library.waiting / library.scopeSize.clamp(library.waiting, 1 << 30),
-          color: brand,
-          backgroundColor: raised,
         ),
         Note('Lance ${library.currentMove} da partida atual'),
       ] else if (library.analysing && library.deepening) ...[
         const Note('Revisando a fundo as últimas partidas. Deixe o app aberto.'),
-        const LinearProgressIndicator(color: brand, backgroundColor: raised),
+        const LinearProgressIndicator(),
         Note('Lance ${library.currentMove} da partida atual'),
       ] else if (library.finished && !library.analysing && !library.importing)
         const Note('Análise concluída. O motor está desligado.'),

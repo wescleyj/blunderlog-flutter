@@ -166,11 +166,14 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.library, builder: (context, _) => _app());
+
+  Widget _app() => MaterialApp(
     title: 'Blunderlog',
     navigatorKey: navigator,
     debugShowCheckedModeBanner: false,
-    theme: theme(),
+    theme: widget.library.contrast ? contrastTheme : normalTheme,
     home: ListenableBuilder(
       listenable: widget.library,
       builder: (context, _) {

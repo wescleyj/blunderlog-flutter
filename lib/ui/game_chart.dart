@@ -91,6 +91,7 @@ class _GameChartState extends State<GameChart> {
                   ply,
                   MediaQuery.textScalerOf(context),
                   Theme.of(context).textTheme.labelSmall!,
+                  context.colors,
                 ),
               ),
             ),
@@ -144,7 +145,10 @@ class _GameChartState extends State<GameChart> {
                   ? 'Erro do oponente: você aproveitou'
                   : 'Erro do oponente: você deixou passar',
               textAlign: TextAlign.center,
-              style: TextStyle(color: swing.used ? good : warn, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: swing.used ? context.colors.good : context.colors.warn,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         const SizedBox(height: 6),
@@ -164,7 +168,7 @@ class _GameChartState extends State<GameChart> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(number, style: const TextStyle(color: muted)),
+        Text(number, style: TextStyle(color: context.colors.muted)),
       ],
     );
   }
@@ -191,7 +195,7 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(name, style: const TextStyle(color: muted, fontSize: 12)),
+          child: Text(name, style: TextStyle(color: context.colors.muted, fontSize: 12)),
         ),
       ],
     );
@@ -201,8 +205,8 @@ class _Legend extends StatelessWidget {
         alignment: WrapAlignment.center,
         spacing: 16,
         children: [
-          item('seu erro', bad, round: true),
-          item('erro do oponente', warn, round: false),
+          item('seu erro', context.colors.bad, round: true),
+          item('erro do oponente', context.colors.warn, round: false),
         ],
       ),
     );
@@ -210,7 +214,8 @@ class _Legend extends StatelessWidget {
 }
 
 class _Curve extends CustomPainter {
-  _Curve(this.timeline, this.ply, this.scaler, this.font);
+  _Curve(this.timeline, this.ply, this.scaler, this.font, this.colors);
+  final Palette colors;
   final Timeline timeline;
   final int ply;
   final TextScaler scaler;
@@ -226,11 +231,11 @@ class _Curve extends CustomPainter {
     );
 
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)),
-      Paint()..color = surface,
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(Corner.box)),
+      Paint()..color = colors.surface,
     );
     final middle = top + 6 + (size.height - top - 12) / 2;
-    canvas.drawLine(Offset(0, middle), Offset(size.width, middle), Paint()..color = raised);
+    canvas.drawLine(Offset(0, middle), Offset(size.width, middle), Paint()..color = colors.raised);
 
     var from = 0.0;
     var name = 'Abertura';
@@ -238,7 +243,7 @@ class _Curve extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: name,
-          style: font.copyWith(color: muted, fontSize: 10),
+          style: font.copyWith(color: colors.muted),
         ),
         textDirection: TextDirection.ltr,
         textScaler: scaler.clamp(maxScaleFactor: 1.3),
@@ -250,7 +255,7 @@ class _Curve extends CustomPainter {
       final x = point(entry.value.clamp(0, last)).dx;
       label(from, x);
       for (var y = 0.0; y < size.height; y += 7) {
-        canvas.drawLine(Offset(x, y), Offset(x, y + 4), Paint()..color = muted);
+        canvas.drawLine(Offset(x, y), Offset(x, y + 4), Paint()..color = colors.muted);
       }
       from = x;
       name = phaseNames[entry.key]!;
@@ -265,17 +270,21 @@ class _Curve extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(area, Paint()..color = brand.withValues(alpha: 0.12));
+    canvas.drawPath(area, Paint()..color = colors.brand.withValues(alpha: 0.12));
     canvas.drawPath(
       line,
       Paint()
-        ..color = brand
+        ..color = colors.brand
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
 
     final chosen = point(ply + 1);
-    canvas.drawLine(Offset(chosen.dx, top), Offset(chosen.dx, size.height), Paint()..color = text);
+    canvas.drawLine(
+      Offset(chosen.dx, top),
+      Offset(chosen.dx, size.height),
+      Paint()..color = colors.text,
+    );
 
     for (final swing in timeline.swings) {
       final at = point(swing.ply + 1);
@@ -288,11 +297,11 @@ class _Curve extends CustomPainter {
               ..lineTo(at.dx, at.dy + radius + 1)
               ..lineTo(at.dx - radius - 1, at.dy)
               ..close());
-      canvas.drawPath(shape, Paint()..color = swing.mine ? bad : warn);
+      canvas.drawPath(shape, Paint()..color = swing.mine ? colors.bad : colors.warn);
       canvas.drawPath(
         shape,
         Paint()
-          ..color = swing.ply == ply ? text : surface
+          ..color = swing.ply == ply ? colors.text : colors.surface
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
@@ -300,5 +309,6 @@ class _Curve extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Curve old) => old.ply != ply || old.timeline != timeline;
+  bool shouldRepaint(_Curve old) =>
+      old.ply != ply || old.timeline != timeline || old.colors != colors;
 }
