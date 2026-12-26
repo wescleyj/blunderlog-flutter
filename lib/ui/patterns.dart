@@ -89,12 +89,8 @@ class _PatternsState extends State<Patterns> {
         if (q.advice.isNotEmpty) Note(q.advice, color: text),
         if (train)
           FilledButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    TrainScreen(widget.library, q.trainKind, color, phase: q.trainPhase),
-              ),
-            ),
+            onPressed: () => Navigator.of(context)
+                .push(route(TrainScreen(widget.library, q.trainKind, color, phase: q.trainPhase))),
             child: const Text('Treinar'),
           ),
         Note(q.how),

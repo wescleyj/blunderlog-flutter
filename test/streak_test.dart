@@ -77,7 +77,7 @@ void main() {
     expect(easter(2027), DateTime(2027, 3, 28));
     expect(easter(2038), DateTime(2038, 4, 25));
     expect(outfitAt(DateTime(2027, 2, 9, 15), 0), 'carnival'); // terça
-    expect(outfitAt(DateTime(2027, 2, 10, 15), 0), '');
+    expect(outfitAt(DateTime(2027, 2, 10, 15), 0), 'summer'); // quarta de cinzas
     expect(outfitAt(DateTime(2027, 3, 26, 15), 0), 'easter');
   });
 
@@ -86,8 +86,8 @@ void main() {
     expect(outfitAt(DateTime(2027, 12, 10, 8), 40), 'santa');
     expect(outfitAt(DateTime(2027, 12, 31, 8), 40), 'newyear');
     expect(outfitAt(DateTime(2027, 3, 10, 8), 40), 'scarf');
-    expect(outfitAt(DateTime(2027, 3, 10, 3), 29), 'night');
-    expect(outfitAt(DateTime(2027, 3, 10, 8), 0), 'morning');
+    expect(outfitAt(DateTime(2027, 3, 12, 3), 29), 'night');
+    expect(outfitAt(DateTime(2027, 3, 12, 8), 0), 'morning');
   });
 
   test('madrugada e manhã nunca têm rei irritado', () async {
@@ -98,6 +98,36 @@ void main() {
     };
     expect(moods.difference({'radiant', 'content', 'waiting', 'fallen'}), isEmpty);
     expect(moods, contains('fallen'));
+  });
+
+  test('há roupa em todos os meses, em qualquer ano', () {
+    for (var year = 2026; year < 2040; year++) {
+      for (var month = 1; month <= 12; month++) {
+        final worn = {
+          for (var d = 1; d <= 28; d++) outfitAt(DateTime(year, month, d, 15), 0, seed: 7),
+        }..removeAll(['', 'secret']);
+        expect(worn, isNotEmpty, reason: '$month/$year');
+      }
+    }
+    expect(fathersDay(2026), 9);
+    expect(fathersDay(2027), 8);
+  });
+
+  test('um dia secreto por ano e visitas raras, no máximo uma por dia', () {
+    var secret = 0;
+    final visits = <String>{};
+    for (var i = 0; i < 365; i++) {
+      final day = DateTime(2027, 1, 1 + i);
+      if (outfitAt(DateTime(day.year, day.month, day.day, 15), 0, seed: 99) == 'secret') secret++;
+      final names = {
+        for (var h = 0; h < 24; h++) surpriseAt(DateTime(day.year, day.month, day.day, h), 99),
+      }..remove('');
+      expect(names.length, lessThanOrEqualTo(1));
+      if (names.isNotEmpty) visits.add('$i');
+      expect(surpriseAt(DateTime(day.year, day.month, day.day, 23), 99), '');
+    }
+    expect(secret, 1);
+    expect(visits.length, inInclusiveRange(3, 25));
   });
 
   test('grava e lê de volta', () async {
