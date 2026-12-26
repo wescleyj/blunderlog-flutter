@@ -45,6 +45,7 @@ foi publicada.
 |---|---|
 | **Lições** | Os seus pontos fracos, do que mais pesa hoje ao que menos pesa, e como evitar cada um. |
 | **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
+| **Flashcards** | Posições das suas partidas para você jogar o lance certo, com revisão espaçada. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
 Nos tabuleiros, use as setas para ver a posição, o seu lance, a resposta do adversário e o que

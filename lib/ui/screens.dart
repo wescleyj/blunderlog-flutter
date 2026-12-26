@@ -7,6 +7,7 @@ import '../core/insights.dart';
 import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
+import 'flashcards.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -113,6 +114,7 @@ class _HomeState extends State<Home> {
                 : 'Nenhum ponto fraco nas últimas partidas.',
           ),
         if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
+        if (ranking.isNotEmpty) const Note('o mais urgente primeiro'),
         for (final row in ranking)
           Fold(
             key: ValueKey(row.kind),
@@ -126,6 +128,10 @@ class _HomeState extends State<Home> {
               if (row.trend == 'up') const Note('Aumentando', color: bad),
               const SizedBox(height: 8),
               FilledButton(
+                onPressed: () => _open(context, TrainScreen(library, row.kind, color)),
+                child: const Text('Treinar'),
+              ),
+              FilledButton.tonal(
                 onPressed: () => _open(context, LessonScreen(library, row.kind, color)),
                 child: const Text('Como evitar'),
               ),
