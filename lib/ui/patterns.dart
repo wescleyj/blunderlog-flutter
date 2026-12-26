@@ -349,6 +349,7 @@ class _PatternsState extends State<Patterns> {
     final train = q.trainKind.isNotEmpty || q.trainPhase.isNotEmpty;
     return [
       Heading(q.title),
+      if (q.scope.isNotEmpty) Note(q.scope),
       Note(q.answer, color: context.colors.text),
       const SizedBox(height: 8),
       for (final (i, item) in q.items.indexed)
@@ -383,6 +384,7 @@ class _PatternsState extends State<Patterns> {
           ),
         ),
       if (q.advice.isNotEmpty) Note(q.advice, color: context.colors.text),
+      if (q.facts.isNotEmpty) Note(q.facts.join('\n')),
       if (train)
         FilledButton(
           onPressed: () {
