@@ -34,8 +34,8 @@ na partida, mas não entra nos pontos fracos).
 ## O que pesa mais
 
 A ordem segue o seu momento, não o total da história: erros recentes pesam mais; um erro que você
-parou de cometer perde peso até sair da lista; um erro já superado que volta (**recaída**) sobe
-para o topo.
+parou de cometer perde peso até sair da lista; um erro já superado que volta sobe para o topo,
+marcado como **Retrocedeu**.
 
 ## As abas
 

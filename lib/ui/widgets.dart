@@ -78,10 +78,7 @@ class Fold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: alert ? const BorderSide(color: bad, width: 1.5) : BorderSide.none,
-    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     child: ExpansionTile(
       shape: const Border(),
       title: Column(
@@ -96,8 +93,8 @@ class Fold extends StatelessWidget {
               // Com a letra grande, o resumo quebra a linha em vez de vazar da tela.
               if (aside != null)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 110),
-                  child: Text(aside!, style: TextStyle(color: alert ? bad : muted)),
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: Text(aside!, style: TextStyle(color: alert ? bad : muted, fontSize: 13)),
                 ),
             ],
           ),
@@ -109,7 +106,7 @@ class Fold extends StatelessWidget {
                 minHeight: 6,
                 borderRadius: BorderRadius.circular(9),
                 backgroundColor: raised,
-                color: alert ? bad : brand,
+                color: brand,
               ),
             ),
         ],
