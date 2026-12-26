@@ -1,6 +1,8 @@
 /// Os dados guardados no aparelho: uma partida e os lances do jogador nela.
 library;
 
+import 'diagnose.dart';
+
 enum GameStatus { pending, done, skipped, failed }
 
 class Game {
@@ -92,7 +94,34 @@ class Move {
     this.detail = const {},
     this.bestLine = const [],
     this.replyLine = const [],
+    this.mateBefore,
+    this.mateAfter,
+    this.shallowLoss,
   });
+
+  /// Um lance a partir do dado bruto, classificado pelas regras atuais.
+  factory Move.diagnosed(int ply, Raw raw, double? clockBefore, double? secondsSpent) {
+    final found = diagnose(raw);
+    return Move(
+      ply: ply,
+      fen: raw.fen,
+      uci: raw.uci,
+      phase: raw.phase,
+      winBefore: raw.winBefore,
+      winAfter: raw.winAfter,
+      loss: raw.loss,
+      clockBefore: clockBefore,
+      secondsSpent: secondsSpent,
+      severity: found.severity,
+      kind: found.kind,
+      detail: found.detail,
+      bestLine: raw.bestLine,
+      replyLine: raw.replyLine,
+      mateBefore: raw.mateBefore,
+      mateAfter: raw.mateAfter,
+      shallowLoss: raw.shallowLoss,
+    );
+  }
 
   final int ply;
   final String fen; // antes do lance
@@ -104,6 +133,10 @@ class Move {
   final String kind;
   final Map<String, dynamic> detail;
   final List<String> bestLine, replyLine;
+
+  /// Dado bruto do motor, do ponto de vista de quem jogou.
+  final int? mateBefore, mateAfter;
+  final double? shallowLoss;
 
   /// Imprecisão não entra em lição.
   bool get isError => severity == 'mistake' || severity == 'blunder';
@@ -122,29 +155,60 @@ class Move {
     'loss': loss,
     if (clockBefore != null) 'clockBefore': clockBefore,
     if (secondsSpent != null) 'secondsSpent': secondsSpent,
-    if (severity.isNotEmpty) ...{
-      'severity': severity,
-      'kind': kind,
-      'detail': detail,
-      'bestLine': bestLine,
-      'replyLine': replyLine,
-    },
+    'rules': rulesVersion,
+    if (mateBefore != null) 'mateBefore': mateBefore,
+    if (mateAfter != null) 'mateAfter': mateAfter,
+    if (shallowLoss != null) 'shallowLoss': shallowLoss,
+    if (bestLine.isNotEmpty) 'bestLine': bestLine,
+    if (replyLine.isNotEmpty) 'replyLine': replyLine,
+    if (severity.isNotEmpty) ...{'severity': severity, 'kind': kind, 'detail': detail},
   };
 
-  factory Move.fromJson(Map<String, dynamic> j) => Move(
-    ply: j['ply'],
-    fen: j['fen'],
-    uci: j['uci'],
-    phase: j['phase'],
-    winBefore: (j['winBefore'] as num).toDouble(),
-    winAfter: (j['winAfter'] as num).toDouble(),
-    loss: (j['loss'] as num).toDouble(),
-    clockBefore: (j['clockBefore'] as num?)?.toDouble(),
-    secondsSpent: (j['secondsSpent'] as num?)?.toDouble(),
-    severity: j['severity'] ?? '',
-    kind: j['kind'] ?? '',
-    detail: Map<String, dynamic>.from(j['detail'] ?? {}),
-    bestLine: List<String>.from(j['bestLine'] ?? []),
-    replyLine: List<String>.from(j['replyLine'] ?? []),
-  );
+  factory Move.fromJson(Map<String, dynamic> j) {
+    final stored = Move(
+      ply: j['ply'],
+      fen: j['fen'],
+      uci: j['uci'],
+      phase: j['phase'],
+      winBefore: (j['winBefore'] as num).toDouble(),
+      winAfter: (j['winAfter'] as num).toDouble(),
+      loss: (j['loss'] as num).toDouble(),
+      clockBefore: (j['clockBefore'] as num?)?.toDouble(),
+      secondsSpent: (j['secondsSpent'] as num?)?.toDouble(),
+      severity: j['severity'] ?? '',
+      kind: j['kind'] ?? '',
+      detail: Map<String, dynamic>.from(j['detail'] ?? {}),
+      bestLine: List<String>.from(j['bestLine'] ?? []),
+      replyLine: List<String>.from(j['replyLine'] ?? []),
+      mateBefore: j['mateBefore'],
+      mateAfter: j['mateAfter'],
+      shallowLoss: (j['shallowLoss'] as num?)?.toDouble(),
+    );
+    return j['rules'] == rulesVersion ? stored : stored._upgraded(j['rules'] == null);
+  }
+
+  /// Reclassifica um lance salvo. As versões antigas não guardavam mate nem a busca rasa:
+  /// os dois saem do que foi decidido na época.
+  Move _upgraded(bool legacy) {
+    final mateIn = detail['mate_in'] as int?;
+    final wasShallow = legacy && severity == 'inaccuracy' && loss >= teachFloor;
+    return Move.diagnosed(
+      ply,
+      (
+        fen: fen,
+        uci: uci,
+        phase: phase,
+        winBefore: winBefore,
+        winAfter: winAfter,
+        loss: loss,
+        mateBefore: mateBefore ?? (legacy && kind == 'missed_mate' ? mateIn : null),
+        mateAfter: mateAfter ?? (legacy && kind == 'allowed_mate' ? -mateIn! : null),
+        shallowLoss: shallowLoss ?? (wasShallow ? 0 : null),
+        bestLine: bestLine,
+        replyLine: replyLine,
+      ),
+      clockBefore,
+      secondsSpent,
+    );
+  }
 }

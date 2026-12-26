@@ -10,12 +10,16 @@ import 'dart:math';
 import 'package:dartchess/dartchess.dart';
 
 import 'board.dart';
-import 'engine.dart';
+import 'engine.dart' show material;
 
-const inaccuracy = 5.0, mistake = 10.0, blunder = 15.0; // pontos de chance de vitória
+// Pontos de chance de vitória: a mesma régua do Lichess (0,1, 0,2 e 0,3 na escala de -1 a 1).
+const inaccuracy = 5.0, mistake = 10.0, blunder = 15.0;
+const stillWinning = 85.0; // acima disso, a queda não vira lição
 const materialGain = 2; // ao menos uma peça menor ou a qualidade
 const mateHorizon = 5;
 const linePlies = 5; // até três lances seus: o que dá para calcular na partida
+const rawPlies = 8; // guardados para classificar: uma dama presa só cai depois de várias trocas
+const earlyQueen = 8; // até este lance, sair com a dama sem capturar é sair cedo
 
 typedef Kind = ({String name, Map<String, dynamic> detail});
 
@@ -36,61 +40,151 @@ String phase(Position pos) {
   return 'middlegame';
 }
 
-Kind kind(Position pos, NormalMove played, Evaluation before, Evaluation after, String gamePhase) {
+/// [mateBefore] e [mateAfter] são de quem jogou: positivo dá mate, negativo leva.
+Kind kind(
+  Position pos,
+  NormalMove played, {
+  List<String> best = const [],
+  List<String> reply = const [],
+  int? mateBefore,
+  int? mateAfter,
+  required String gamePhase,
+}) {
   final me = pos.turn;
   final next = pos.playUnchecked(played);
 
-  final mateAgainst = next.isGameOver ? null : after.mateFor(me.opposite);
+  final mateAgainst = next.isGameOver || mateAfter == null ? null : -mateAfter;
   if (mateAgainst != null &&
       mateAgainst > 0 &&
       mateAgainst <= mateHorizon &&
-      !_mated(before, me.opposite)) {
+      !(mateBefore != null && mateBefore < 0)) {
     return _kind('allowed_mate', {'mate_in': mateAgainst});
   }
-  final mateForMe = before.mateFor(me);
-  if (mateForMe != null && mateForMe > 0 && mateForMe <= mateHorizon && !_mated(after, me)) {
-    return _kind('missed_mate', {'mate_in': mateForMe});
+  if (mateBefore != null &&
+      mateBefore > 0 &&
+      mateBefore <= mateHorizon &&
+      !(mateAfter != null && mateAfter > 0)) {
+    return _kind('missed_mate', {'mate_in': mateBefore});
   }
 
   final captured = capturedValue(pos, played);
-  final reply = after.line.isEmpty ? null : parseUci(next, after.line.first);
-  if (reply != null) {
-    if (captured - exchangeGain(next, reply) <= -materialGain) {
-      final square = reply.to;
-      return _kind('hung_piece', {
+  final answer = reply.isEmpty ? null : parseUci(next, reply.first);
+  if (answer != null) {
+    if (captured - exchangeGain(next, answer) <= -materialGain) {
+      final square = answer.to;
+      final moved = square == played.to;
+      return _kind(!moved && _threatened(pos, square) ? 'ignored_threat' : 'hung_piece', {
         'piece': roleName(next.board.roleAt(square) ?? Role.pawn),
         'square': square.name,
-        'moved_there': square == played.to,
+        'moved_there': moved,
       });
     }
-    if (captured + lineGain(next, after.line, me) <= -materialGain) {
-      final targets = forkTargets(next, reply);
+    if (captured + lineGain(next, reply, me, rawPlies) <= -materialGain) {
+      final targets = forkTargets(next, answer);
       return targets.length >= 2
           ? _kind('allowed_fork', {'targets': targets})
           : _kind('allowed_tactic');
     }
+    // A linha do motor pode parar no xeque duplo, antes de a peça cair.
+    final royal = _royalFork(next, answer);
+    if (royal != null) return _kind('allowed_fork', {'targets': royal});
   }
 
-  final best = before.line.isEmpty ? null : parseUci(pos, before.line.first);
-  if (best != null) {
-    if (exchangeGain(pos, best) >= materialGain) {
+  final better = best.isEmpty ? null : parseUci(pos, best.first);
+  if (better != null) {
+    if (exchangeGain(pos, better) >= materialGain) {
       return _kind('missed_capture', {
-        'piece': roleName(pos.board.roleAt(best.to) ?? Role.pawn),
-        'square': best.to.name,
+        'piece': roleName(pos.board.roleAt(better.to) ?? Role.pawn),
+        'square': better.to.name,
       });
     }
-    if (lineGain(pos, before.line, me) >= materialGain) return _kind('missed_tactic');
+    if (lineGain(pos, best, me) >= materialGain) return _kind('missed_tactic');
   }
 
-  if (gamePhase == 'endgame') return _kind('endgame_technique');
-  if (weakensKing(pos, played)) return _kind('king_safety');
-  if (gamePhase == 'opening') return _kind('opening_principles');
+  if (answer != null) {
+    final lost = captured + lineGain(next, reply, me, rawPlies);
+    final taken = isCapture(next, answer) ? capturedValue(next, answer) : 0;
+    if (lost < 0 || captured - exchangeGain(next, answer) < 0) {
+      return _kind('lost_pawn', {'square': taken > 0 ? answer.to.name : played.to.name});
+    }
+  }
+  if (better != null && exchangeGain(pos, better) > 0) {
+    return _kind('missed_pawn', {'square': better.to.name});
+  }
+
+  if (weakensKing(pos, played) || _checks(next, reply) >= 2) {
+    return _kind('king_safety');
+  }
+  if (gamePhase == 'endgame' && _quietEndgame(pos, better)) {
+    return _kind('endgame_technique');
+  }
+  if (gamePhase == 'opening' && _breaksPrinciple(pos, played)) {
+    return _kind('opening_principles');
+  }
+  // Sem causa que se veja no tabuleiro: conta como erro, mas não vira ponto fraco.
   return _kind('positional');
 }
 
-bool _mated(Evaluation evaluation, Side side) {
-  final mate = evaluation.mateFor(side);
-  return mate != null && mate > 0;
+/// A peça em [square] já podia ser ganha antes do lance?
+bool _threatened(Position pos, Square square) {
+  final Position passed;
+  try {
+    passed = fromFen(_passFen(pos));
+  } on PositionSetupException {
+    return false; // em xeque não dá para "passar a vez"
+  }
+  return legalMoves(passed).any((m) => m.to == square && exchangeGain(passed, m) >= materialGain);
+}
+
+String _passFen(Position pos) {
+  final parts = pos.fen.split(' ');
+  parts[1] = parts[1] == 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  return parts.join(' ');
+}
+
+/// Xeque que também ataca uma peça que vale mais do que quem ataca, ou está sem defesa.
+List<Map<String, String>>? _royalFork(Position next, NormalMove reply) {
+  if (!next.playUnchecked(reply).isCheck || exchangeGain(next, reply) > 0) {
+    return null;
+  }
+  final targets = forkTargets(next, reply);
+  final king = targets.any((t) => t['piece'] == 'king');
+  return king && targets.length >= 2 ? targets : null;
+}
+
+/// Quantos xeques o adversário dá na linha dele.
+int _checks(Position pos, List<String> line) {
+  var checks = 0;
+  for (var i = 0; i < line.length && i < linePlies; i++) {
+    final move = parseUci(pos, line[i]);
+    if (move == null) break;
+    pos = pos.playUnchecked(move);
+    if (i.isEven && pos.isCheck) checks++;
+  }
+  return checks;
+}
+
+/// Final sem damas em que o certo era andar com o rei ou um peão.
+bool _quietEndgame(Position pos, NormalMove? best) {
+  if (pos.board.queens.isNotEmpty || best == null) return false;
+  final role = pos.board.roleAt(best.from);
+  return role == Role.king || role == Role.pawn;
+}
+
+/// Dama cedo sem capturar, ou a mesma peça menor de novo com outra ainda em casa.
+bool _breaksPrinciple(Position pos, NormalMove move) {
+  if (isCapture(pos, move)) return false;
+  final role = pos.board.roleAt(move.from);
+  if (role == Role.queen) return pos.fullmoves <= earlyQueen;
+  if (role != Role.knight && role != Role.bishop) return false;
+  final home = pos.turn == Side.white ? Rank.first : Rank.eighth;
+  final waiting = pos.board
+      .bySide(pos.turn)
+      .intersect(pos.board.knights.union(pos.board.bishops))
+      .squares
+      .any((s) => s.rank == home);
+  return move.from.rank != home && waiting;
 }
 
 int capturedValue(Position pos, NormalMove move) {
@@ -122,10 +216,10 @@ int _bestRecapture(Position pos, Square square) {
 }
 
 /// Variação do material de [side] ao longo da linha, medida numa posição calma.
-int lineGain(Position pos, List<String> line, Side side) {
+int lineGain(Position pos, List<String> line, Side side, [int plies = linePlies]) {
   final start = material(pos, side);
   var gain = 0;
-  final ucis = line.take(linePlies).toList();
+  final ucis = line.take(plies).toList();
   for (var i = 0; i < ucis.length; i++) {
     final move = parseUci(pos, ucis[i]);
     if (move == null) break;

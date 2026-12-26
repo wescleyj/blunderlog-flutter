@@ -1,5 +1,4 @@
 /// O que cada tipo de erro é, o que não fazer e o que fazer no lugar.
-/// Copiado de backend/games/lessons.py.
 library;
 
 class Lesson {
@@ -21,6 +20,42 @@ const _lessons = [
       'Olhe o que a peça defendia antes de sair. Alguma coisa ficou solta?',
     ],
     'Se eu jogar isso, o que ele captura?',
+  ),
+  Lesson(
+    'ignored_threat',
+    'Ameaça ignorada',
+    'O adversário já estava atacando uma peça sua e você jogou outra coisa.',
+    'Não siga o seu plano antes de ver o que o último lance dele passou a atacar.',
+    [
+      'Depois de cada lance dele, pergunte o que ele ameaça capturar.',
+      'Se uma peça sua está atacada, defenda, mova ou ganhe algo maior.',
+      'Só então volte ao seu plano.',
+    ],
+    'O que o último lance dele ameaçou?',
+  ),
+  Lesson(
+    'lost_pawn',
+    'Peão entregue',
+    'Você deixa um peão cair sem receber nada em troca.',
+    'Não trate peão como sobra: conte quem ataca e quem defende antes de avançar ou abandonar.',
+    [
+      'Veja quais peões seus ele pode atacar depois do seu lance.',
+      'Confira se cada um tem tantos defensores quanto atacantes.',
+      'Se não tiver, defenda antes ou escolha outro lance.',
+    ],
+    'Algum peão meu fica sem defesa?',
+  ),
+  Lesson(
+    'missed_pawn',
+    'Peão de graça ignorado',
+    'O adversário deixa um peão sem defesa suficiente e você joga outra coisa.',
+    'Não passe direto por um peão solto para fazer um lance de desenvolvimento ou de espera.',
+    [
+      'Olhe todas as suas capturas, inclusive as de peão.',
+      'Conte as trocas: quem fica com a última peça na casa?',
+      'Se a captura é segura, ela costuma vir antes do plano.',
+    ],
+    'Tenho algum peão para ganhar de graça?',
   ),
   Lesson(
     'allowed_fork',
@@ -97,14 +132,14 @@ const _lessons = [
   Lesson(
     'king_safety',
     'Rei enfraquecido',
-    'Você avança um peão que protegia o seu rei e abre caminho para o ataque.',
-    'Não mova os peões da frente do rei sem um motivo concreto.',
+    'O seu lance abre caminho para o adversário atacar o seu rei.',
+    'Não mova os peões da frente do rei nem tire os defensores dele sem um motivo concreto.',
     [
       'Antes de avançar o peão, veja que casas ele deixa de proteger.',
       'Conte as peças do adversário apontadas para o seu rei.',
       'Se não há ameaça real, melhore uma peça no lugar.',
     ],
-    'Esse peão está protegendo meu rei?',
+    'Que xeques ele passa a ter contra o meu rei?',
   ),
   Lesson(
     'opening_principles',
