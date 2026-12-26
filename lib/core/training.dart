@@ -83,14 +83,58 @@ Session buildSession(
 
 /// Resultado de um lance tentado num flashcard.
 class Answer {
-  Answer(this.correct, this.isBest, this.attempt, this.why);
+  Answer(
+    this.correct,
+    this.isBest,
+    this.attempt,
+    this.why, {
+    this.comparison = '',
+    this.equal = false,
+  });
   final bool correct, isBest;
+
+  /// Num lance bom que não é o primeiro do motor: a comparação em uma linha.
+  final String comparison;
+  final bool equal; // tão bom quanto o primeiro do motor
 
   /// O lance tentado, analisado como um erro (só quando está errado).
   final Move? attempt;
 
-  /// Por que o lance tentado perde.
+  /// Por que o lance tentado perde ou, se está certo, por que funciona.
   final String why;
+}
+
+/// Diferença de chance de vitória que não separa um lance do outro.
+const _sameChance = 2;
+
+/// Por que um lance bom funciona, só com o que dá para ver no tabuleiro e na resposta do
+/// motor a ele.
+String praise(Position pos, NormalMove move, List<String> reply, double chance) {
+  final after = pos.playUnchecked(move);
+  final chanceText = 'Sua chance de vitória fica em ${chance.round()}%.';
+  if (after.isCheckmate) return 'Dá xeque-mate.';
+  final role = pos.board.roleAt(move.from)!;
+  final home = move.from.rank.value == (pos.turn == Side.white ? 0 : 7);
+  final reasons = <String>[
+    if (classify.exchangeGain(pos, move) > 0)
+      'Ganha material: captura ${noun(roleName(pos.board.roleAt(move.to) ?? Role.pawn), 'o')} '
+          'em ${move.to.name}.',
+    if (isCastling(pos, move)) 'Põe o seu rei em segurança e liga as torres.',
+    if (after.isCheck) 'Dá xeque.',
+    if (role != Role.king && classify.threatened(pos, move.from))
+      'Tira ${noun(roleName(role), 'seu')} do ataque.',
+    if (classify.forkTargets(pos, move).length >= 2) 'Ataca duas peças de uma vez.',
+    if (home && classify.phase(pos) == 'opening' && (role == Role.knight || role == Role.bishop))
+      'Coloca ${noun(roleName(role), 'o')} no jogo.',
+    if (role == Role.pawn && const {'d4', 'e4', 'd5', 'e5'}.contains(move.to.name))
+      'Ocupa o centro.',
+  ];
+  final safe = reply.isNotEmpty && classify.lineGain(after, reply, pos.turn) >= 0;
+  return [
+    ...reasons.take(2),
+    if (safe) 'Na melhor resposta do adversário você não perde material.',
+    chanceText,
+  ].join(' ');
 }
 
 /// [uci] nulo quer dizer "não sei".
@@ -98,14 +142,35 @@ Future<Answer> judge(Move move, String? uci, Future<Evaluation> Function(Positio
   if (uci == null) return Answer(false, false, null, '');
   final pos = fromFen(move.fen);
   final best = move.bestLine.first;
-  if (uci == best) return Answer(true, true, null, '');
+  if (uci == best) {
+    final why = praise(pos, parseUci(pos, best)!, move.bestLine.skip(1).toList(), move.winBefore);
+    return Answer(true, true, null, why);
+  }
   final attempt = parseUci(pos, uci);
   if (attempt == null) throw ArgumentError('lance ilegal');
   final after = pos.playUnchecked(attempt);
   final reply = await evaluate(after);
   final winAfter = reply.winFor(pos.turn);
   // Quase não perde nada em relação ao que havia: também está certo.
-  if (move.winBefore - winAfter < classify.inaccuracy) return Answer(true, false, null, '');
+  final lost = move.winBefore - winAfter;
+  if (lost < classify.inaccuracy) {
+    final first = parseUci(pos, best)!;
+    final equal = lost <= _sameChance;
+    final gain = classify.exchangeGain(pos, first) > 0
+        ? ' Ele ganha ${noun(roleName(pos.board.roleAt(first.to) ?? Role.pawn), 'o')}.'
+        : '';
+    return Answer(
+      true,
+      false,
+      null,
+      praise(pos, attempt, reply.line, winAfter),
+      equal: equal,
+      comparison: equal
+          ? 'Ele e ${describe(pos, first)} são igualmente bons.'
+          : 'Um pouco melhor seria ${describe(pos, first)}: ${move.winBefore.round()}% contra '
+                '${winAfter.round()}% do seu.$gain',
+    );
+  }
   final found = classify.kind(
     pos,
     attempt,
