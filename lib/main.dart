@@ -106,7 +106,8 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
                   null => const Center(child: Text('Nenhuma partida ainda.')),
                   final last => GameBody(library, last.id, title: true, key: ValueKey(last.id)),
                 },
-                2 => Flashcards(library),
+                // Trocar de conta encerra o treino da conta anterior.
+                2 => Flashcards(library, key: ValueKey(library.username)),
                 _ => Games(library),
               },
             ),

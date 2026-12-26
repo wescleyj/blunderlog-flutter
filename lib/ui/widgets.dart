@@ -1,6 +1,8 @@
 /// Peças de tela usadas em mais de um lugar.
 library;
 
+import 'dart:math' as math;
+
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/material.dart';
@@ -77,7 +79,12 @@ class Fold extends StatelessWidget {
               Expanded(
                 child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
-              if (aside != null) Text(aside!, style: TextStyle(color: alert ? bad : muted)),
+              // Com a letra grande, o resumo quebra a linha em vez de vazar da tela.
+              if (aside != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(aside!, style: TextStyle(color: alert ? bad : muted)),
+                ),
             ],
           ),
           if (meter != null)
@@ -236,9 +243,13 @@ class GameRow extends StatelessWidget {
       onTap: onTap,
       leading: SizedBox(
         width: 58,
-        child: Text(
-          resultLabel[game.result]!,
-          style: TextStyle(color: _resultColor[game.result], fontWeight: FontWeight.w700),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            resultLabel[game.result]!,
+            style: TextStyle(color: _resultColor[game.result], fontWeight: FontWeight.w700),
+          ),
         ),
       ),
       title: Text(game.opponent, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -267,7 +278,11 @@ class GameRow extends StatelessWidget {
           ),
         ],
       ),
-      trailing: _errors(),
+      // Sem limite, a letra grande fazia o lado direito engolir a linha inteira.
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 110),
+        child: FittedBox(fit: BoxFit.scaleDown, child: _errors()),
+      ),
     ),
   );
 }
@@ -314,7 +329,11 @@ class _WalkthroughState extends State<Walkthrough> {
           child: LayoutBuilder(
             builder: (context, box) => Center(
               child: StaticChessboard(
-                size: box.maxWidth.clamp(0, 440),
+                // Deitado, o tabuleiro encolhe para os botões continuarem à vista.
+                size: math.min(
+                  box.maxWidth.clamp(0, 440),
+                  math.max(180, MediaQuery.sizeOf(context).height - 170),
+                ),
                 orientation: game.color == 'white' ? Side.white : Side.black,
                 fen: step.fen,
                 settings: const StaticChessboardSettings(
