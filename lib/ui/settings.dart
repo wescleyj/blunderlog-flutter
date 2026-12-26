@@ -9,6 +9,7 @@ import '../core/l10n.dart';
 import '../core/library.dart';
 import '../core/update.dart';
 import 'king.dart';
+import 'maia_dialog.dart';
 import 'streak.dart';
 import 'theme.dart';
 import 'tutorial.dart';
@@ -171,6 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: widget.library.economy,
               onChanged: widget.library.setEconomy,
             ),
+            if (widget.library.nets != null) MaiaPicker(widget.library),
             Heading(tr('Meta do dia', 'Daily goal')),
             ListenableBuilder(
               listenable: widget.library.streak,

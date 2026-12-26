@@ -5,6 +5,9 @@
 - Uma única permissão: internet. Nada de armazenamento, câmera, contatos ou instalar apps.
 - Fala só com `api.chess.com` e `lichess.org` (partidas, somente leitura, sem chave) e `api.github.com` (versão nova),
   por HTTPS.
+- A rede Maia de outro nível, só quando a pessoa pede, vem do release do projeto Maia em
+  `github.com` (que redireciona para `githubusercontent.com`). Só é usada se o SHA-256 for o fixado
+  no app e passar de 3 MB é recusado; o nome do arquivo não vem da rede.
 - Não instala nada sozinho: a atualização abre no navegador, e só um APK dos releases deste
   repositório.
 - Sem cópia de segurança do Android (`allowBackup="false"`) e sem componentes abertos a outros apps

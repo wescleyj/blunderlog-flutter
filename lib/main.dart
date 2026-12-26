@@ -10,11 +10,12 @@ import 'core/insights.dart';
 import 'core/l10n.dart';
 import 'core/lessons.dart';
 import 'core/library.dart';
-import 'core/maia.dart';
+import 'core/maia_levels.dart';
 import 'core/phone_engine.dart';
 import 'core/update.dart';
 import 'ui/flashcards.dart';
 import 'ui/king.dart';
+import 'ui/maia_dialog.dart';
 import 'ui/patterns.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
@@ -28,10 +29,13 @@ Future<void> main() async {
   final directory = await getApplicationSupportDirectory();
   final library = Library(
     directory,
-    human: lazyMaia(() async {
-      final net = await rootBundle.load('assets/maia-1100.pb.gz');
-      return net.buffer.asUint8List(net.offsetInBytes, net.lengthInBytes);
-    }),
+    nets: MaiaNets(
+      Directory('${directory.path}/maia'),
+      bundled: () async {
+        final net = await rootBundle.load('assets/maia-1100.pb.gz');
+        return net.buffer.asUint8List(net.offsetInBytes, net.lengthInBytes);
+      },
+    ),
     startEngine: startPhoneEngine,
     keepAwake: (on) => WakelockPlus.toggle(enable: on),
   );
@@ -103,6 +107,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     if (library.contrast != _contrast) setState(() => _contrast = library.contrast);
     if (english != _english) _translate();
     if (!library.linked) return;
+    _offerLevel();
     if (!identical(_insights, library.insights)) {
       _insights = library.insights;
       final top = _insights!.ranking().firstOrNull;
@@ -116,6 +121,25 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
       return;
     }
     _welcome = _tutorial(context, seen);
+  }
+
+  bool _offering = false;
+
+  /// Chegou a um nível novo: pergunta se quer a rede Maia dele.
+  Future<void> _offerLevel() async {
+    final library = widget.library;
+    final level = library.levelToOffer;
+    if (level == null || _offering) return;
+    _offering = true;
+    try {
+      await null; // deixa _changed abrir o tutorial antes
+      await _welcome; // não passa por cima do tutorial
+      final context = navigator.currentState?.overlay?.context;
+      if (context == null || !context.mounted || library.levelToOffer != level) return;
+      await offerLevel(context, library, level);
+    } finally {
+      _offering = false;
+    }
   }
 
   /// Troca de idioma: refaz todas as telas abertas, inclusive o que é `const`, sem perder onde

@@ -16,6 +16,7 @@ import 'engine.dart';
 import 'insights.dart';
 import 'l10n.dart';
 import 'lichess.dart';
+import 'maia_levels.dart';
 import 'models.dart';
 import 'streak.dart';
 import 'training.dart';
@@ -37,6 +38,7 @@ class Library extends ChangeNotifier {
     Lichess? lichessApi,
     this.keepAwake,
     this.human,
+    this.nets,
   }) : _chessCom = chessCom ?? ChessCom(),
        _lichess = lichessApi ?? Lichess();
 
@@ -47,6 +49,43 @@ class Library extends ChangeNotifier {
 
   /// Escolhe o lance a ensinar entre os bons; sem ele, vale a busca rasa do Stockfish.
   final Human? human;
+
+  /// As redes Maia por nível; sem elas (nos testes) vale [human].
+  final MaiaNets? nets;
+
+  // Nível escolhido e último oferecido, de cada conta: quem olha a conta de outra pessoa não
+  // muda o seu, e o rating que vai e volta não faz a pergunta voltar.
+  final Map<String, int> _levels = {}, _offered = {};
+  int get maiaLevel => _levels[profile] ?? bundledLevel;
+  int? get ratingLevel => playerLevel(counted);
+
+  /// O nível a oferecer agora, se a pessoa chegou a um novo.
+  int? get levelToOffer {
+    if (nets == null || !linked || importing) return null;
+    final level = ratingLevel;
+    if (level == null || level <= maiaLevel || level <= (_offered[profile] ?? 0)) return null;
+    return level;
+  }
+
+  Future<void> offered(int level) async {
+    _offered[profile] = level;
+    await _saveAccount();
+  }
+
+  /// Baixa a rede, se faltar, e passa a usá-la nesta conta. Devolve se deu certo.
+  Future<bool> chooseLevel(int level) async {
+    final account = profile;
+    try {
+      await nets?.download(level);
+    } catch (error) {
+      debugPrint('maia $level: $error');
+      return false;
+    }
+    _levels[account] = level;
+    notifyListeners();
+    await _saveAccount();
+    return true;
+  }
 
   /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
   final Future<void> Function(bool)? keepAwake;
@@ -211,6 +250,12 @@ class Library extends ChangeNotifier {
       contrast = account['contrast'] == true;
       // Quem já usava o app antes de haver inglês continua em português.
       english = account['language'] == 'en';
+      (account['maia'] as Map?)?.forEach((k, v) {
+        if (maiaLevels.contains(v)) _levels['$k'] = v as int;
+      });
+      (account['maiaOffered'] as Map?)?.forEach((k, v) {
+        if (v is int) _offered['$k'] = v;
+      });
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
       // Até a 1.3.0 a janela era de cada conta.
       final saved = account['window'] ?? (account['windows'] as Map?)?[username];
@@ -298,6 +343,8 @@ class Library extends ChangeNotifier {
     'economy': economy,
     'contrast': contrast,
     'language': english ? 'en' : 'pt',
+    'maia': _levels,
+    'maiaOffered': _offered,
   });
 
   /// Importa as contas ligadas. Um nome nulo mantém o que há; vazio desliga aquele site. Um nome
@@ -489,7 +536,7 @@ class Library extends ChangeNotifier {
         copy,
         engine,
         effort: deep ? deepEffort : quickEffort,
-        human: human,
+        human: nets?.forLevel(maiaLevel) ?? human,
         between: () async {
           engine.economy(economy); // vale já no próximo lance
           await _answerAsked(engine);
