@@ -37,6 +37,19 @@ void main() {
     expect(() => judge(move, 'e1e5', losing), throwsArgumentError);
   });
 
+  test('lance bom que não é o primeiro: explica o seu e compara em uma linha', () async {
+    final move = played(1, true).moves.single;
+    Future<Evaluation> same(_) async => Evaluation(move.winBefore, null, const []);
+    final other = await judge(move, 'd2d4', same);
+    expect((other.correct, other.isBest, other.equal), (true, false, true));
+    expect(other.why, contains('chance de vitória'));
+    expect(other.comparison, contains('igualmente bons'));
+    Future<Evaluation> slightly(_) async => Evaluation(move.winBefore - 4, null, const []);
+    final worse = await judge(move, 'd2d4', slightly);
+    expect(worse.equal, isFalse);
+    expect(worse.comparison, contains('Um pouco melhor'));
+  });
+
   test('conferir um lance funciona com a análise parada, e a agenda fica gravada', () async {
     final folder = Directory.systemTemp.createTempSync('blunderlog');
     addTearDown(() => folder.deleteSync(recursive: true));

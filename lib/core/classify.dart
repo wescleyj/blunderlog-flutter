@@ -73,7 +73,7 @@ Kind kind(
     if (captured - exchangeGain(next, answer) <= -materialGain) {
       final square = answer.to;
       final moved = square == played.to;
-      return _kind(!moved && _threatened(pos, square) ? 'ignored_threat' : 'hung_piece', {
+      return _kind(!moved && threatened(pos, square) ? 'ignored_threat' : 'hung_piece', {
         'piece': roleName(next.board.roleAt(square) ?? Role.pawn),
         'square': square.name,
         'moved_there': moved,
@@ -126,7 +126,8 @@ Kind kind(
 }
 
 /// A peça em [square] já podia ser ganha antes do lance?
-bool _threatened(Position pos, Square square) {
+/// A peça em [square] pode ser capturada com lucro se o adversário jogar agora.
+bool threatened(Position pos, Square square) {
   final Position passed;
   try {
     passed = fromFen(_passFen(pos));

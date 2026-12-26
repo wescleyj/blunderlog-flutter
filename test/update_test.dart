@@ -39,4 +39,20 @@ void main() {
     );
     expect(found, isNull);
   });
+
+  test('só aceita APK dos releases deste repositório', () {
+    const base = 'https://github.com/wescleyj/blunderlog-flutter/releases/download';
+    expect(downloadFrom('$base/v1.0.0/app.apk'), isNotNull);
+    for (final url in [
+      '$base/../../../../outro/app/releases/download/v1/app.apk',
+      '$base/%2e%2e/%2e%2e/%2e%2e/%2e%2e/outro/app.apk',
+      'http://github.com/wescleyj/blunderlog-flutter/releases/download/v1/app.apk',
+      'https://github.com.exemplo.com/wescleyj/blunderlog-flutter/releases/download/v1/a.apk',
+      'https://eu@github.com/wescleyj/blunderlog-flutter/releases/download/v1/app.apk',
+      '$base/v1.0.0/app.exe',
+      'nada',
+    ]) {
+      expect(downloadFrom(url), isNull, reason: url);
+    }
+  });
 }

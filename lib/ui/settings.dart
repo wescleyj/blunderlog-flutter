@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/king_widget.dart';
 import '../core/library.dart';
@@ -41,10 +40,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _change() async {
-    if (_name.text.trim().isEmpty) return;
+    if (_name.text.trim().isEmpty || widget.library.importing) return;
     FocusScope.of(context).unfocus();
     await widget.library.sync(_name.text);
-    if (widget.library.syncError.isEmpty) _name.clear();
+    // A pessoa pode ter saído da tela enquanto as partidas chegavam.
+    if (mounted && widget.library.syncError.isEmpty) _name.clear();
   }
 
   Future<void> _pin() async {
@@ -124,8 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (_release != null) ...[
               Note('Versão ${_release!.version} disponível.', color: good),
               FilledButton(
-                onPressed: () =>
-                    launchUrl(_release!.download, mode: LaunchMode.externalApplication),
+                onPressed: () => openOutside(context, _release!.download),
                 child: const Text('Baixar pelo navegador'),
               ),
               const Note(installHint),

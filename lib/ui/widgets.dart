@@ -1,6 +1,8 @@
 /// Peças de tela usadas em mais de um lugar.
 library;
 
+import 'dart:math' as math;
+
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/material.dart';
@@ -18,6 +20,20 @@ String when(DateTime value) {
   final d = value.toLocal();
   String two(int n) => '$n'.padLeft(2, '0');
   return '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
+}
+
+/// Abre no navegador. Um aparelho sem navegador, ou que recuse, recebe um aviso.
+Future<void> openOutside(BuildContext context, Uri address) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(address, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Cai no aviso abaixo.
+  }
+  if (!opened) {
+    messenger?.showSnackBar(const SnackBar(content: Text('Não consegui abrir o navegador.')));
+  }
 }
 
 class Heading extends StatelessWidget {
@@ -83,7 +99,12 @@ class Fold extends StatelessWidget {
               Expanded(
                 child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
-              if (aside != null) Text(aside!, style: TextStyle(color: alert ? bad : muted)),
+              // Com a letra grande, o resumo quebra a linha em vez de vazar da tela.
+              if (aside != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(aside!, style: TextStyle(color: alert ? bad : muted)),
+                ),
             ],
           ),
           if (meter != null)
@@ -117,30 +138,33 @@ class Tally extends StatelessWidget {
     final wrong = (errors / reached * total).round().clamp(1, total);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      // Wrap: com a letra grande, as marcas descem em vez de vazar da tela.
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        runSpacing: 4,
         children: [
-          Text.rich(
-            TextSpan(
-              text: 'Errou ',
-              children: [
-                TextSpan(
-                  text: '$errors de $reached',
-                  style: const TextStyle(color: bad, fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text.rich(
+              TextSpan(
+                text: 'Errou ',
+                children: [
+                  TextSpan(
+                    text: '$errors de $reached',
+                    style: const TextStyle(color: bad, fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: 12),
           for (var i = 0; i < total; i++)
-            Flexible(
-              child: Container(
-                height: 10,
-                margin: const EdgeInsets.only(right: 4),
-                constraints: const BoxConstraints(maxWidth: 44),
-                decoration: BoxDecoration(
-                  color: i < wrong ? bad : raised,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+            Container(
+              width: 16,
+              height: 10,
+              decoration: BoxDecoration(
+                color: i < wrong ? bad : raised,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
         ],
@@ -265,6 +289,12 @@ class GameRow extends StatelessWidget {
     );
   }
 
+  /// Sem limite, a letra grande fazia o lado direito engolir a linha inteira.
+  Widget _limited(double width) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: width),
+    child: FittedBox(fit: BoxFit.scaleDown, child: _errors()),
+  );
+
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
@@ -273,9 +303,13 @@ class GameRow extends StatelessWidget {
       horizontalTitleGap: 8,
       leading: SizedBox(
         width: 58,
-        child: Text(
-          resultLabel[game.result]!,
-          style: TextStyle(color: _resultColor[game.result], fontWeight: FontWeight.w700),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            resultLabel[game.result]!,
+            style: TextStyle(color: _resultColor[game.result], fontWeight: FontWeight.w700),
+          ),
         ),
       ),
       title: Text(game.opponent, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -305,13 +339,13 @@ class GameRow extends StatelessWidget {
         ],
       ),
       trailing: onIgnore == null
-          ? _errors()
+          ? _limited(110)
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _errors(),
+                _limited(96),
                 // Afastado das contagens, para não ser tocado sem querer.
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
                 IconButton(
                   tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
                   icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 20, color: muted),
@@ -365,7 +399,11 @@ class _WalkthroughState extends State<Walkthrough> {
           child: LayoutBuilder(
             builder: (context, box) => Center(
               child: StaticChessboard(
-                size: box.maxWidth.clamp(0, 440),
+                // Deitado, o tabuleiro encolhe para os botões continuarem à vista.
+                size: math.min(
+                  box.maxWidth.clamp(0, 440),
+                  math.max(160, MediaQuery.sizeOf(context).height - 190),
+                ),
                 orientation: game.color == 'white' ? Side.white : Side.black,
                 fen: step.fen,
                 settings: const StaticChessboardSettings(
@@ -429,8 +467,7 @@ class _WalkthroughState extends State<Walkthrough> {
                 tooltip: 'Abrir a partida no Chess.com',
                 iconSize: 18,
                 icon: const Icon(Icons.open_in_new),
-                onPressed: () =>
-                    launchUrl(Uri.parse(game.url), mode: LaunchMode.externalApplication),
+                onPressed: () => openOutside(context, Uri.parse(game.url)),
               ),
           ],
         ),

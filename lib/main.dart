@@ -147,7 +147,8 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
             body: SafeArea(
               child: switch (tab) {
                 0 => Home(library),
-                1 => Flashcards(library),
+                // Trocar de conta encerra o treino da conta anterior.
+                1 => Flashcards(library, key: ValueKey(library.username)),
                 2 => Patterns(library),
                 3 => switch (library.games.firstOrNull) {
                   null => const Center(child: Text('Nenhuma partida ainda.')),

@@ -67,12 +67,20 @@ class Streak extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  Future<void> _writing = Future.value();
+
+  /// Uma gravação de cada vez: duas juntas disputariam o mesmo arquivo temporário.
+  Future<void> _save() {
     final f = file;
-    if (f == null) return;
-    final temporary = File('${f.path}.novo');
-    await temporary.writeAsString(jsonEncode({'days': days, 'invited': invited}), flush: true);
-    await temporary.rename(f.path);
+    if (f == null) return Future.value();
+    final text = jsonEncode({'days': days, 'invited': invited});
+    final done = _writing.then((_) async {
+      final temporary = File('${f.path}.novo');
+      await temporary.writeAsString(text, flush: true);
+      await temporary.rename(f.path);
+    });
+    _writing = done.catchError((Object _) {});
+    return done;
   }
 
   /// Uma posição respondida, certa ou errada.

@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/update.dart';
 import 'theme.dart';
@@ -46,7 +45,7 @@ Future<void> offerUpdate(BuildContext context, Release release, File skipped) as
     ),
   );
   if (update == true) {
-    await launchUrl(release.download, mode: LaunchMode.externalApplication);
+    if (context.mounted) await openOutside(context, release.download);
   } else if (update == false) {
     // Tocar fora só fecha: o aviso volta na próxima vez.
     await skipped.writeAsString(release.version);

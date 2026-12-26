@@ -192,11 +192,20 @@ class Library extends ChangeNotifier {
   }
 
   /// Grava num arquivo ao lado e troca: fechar o app no meio não estraga o que havia.
-  Future<void> _write(File file, Object json) async {
-    final temporary = File('${file.path}.novo');
-    await temporary.writeAsString(jsonEncode(json), flush: true);
-    await temporary.rename(file.path);
+  /// Uma gravação por vez: duas juntas disputariam o mesmo arquivo provisório.
+  Future<void> _write(File file, Object json) {
+    final text = jsonEncode(json);
+    final done = _writing.then((_) async {
+      final temporary = File('${file.path}.novo');
+      await temporary.writeAsString(text, flush: true);
+      await temporary.rename(file.path);
+    });
+    // Uma falha aparece para quem pediu, sem travar as gravações seguintes.
+    _writing = done.catchError((Object _) {});
+    return done;
   }
+
+  Future<void> _writing = Future.value();
 
   Future<void> _saveAccount() {
     if (lastSync != null) _synced[username] = lastSync!;
@@ -251,6 +260,9 @@ class Library extends ChangeNotifier {
     _changed();
     await analyse();
   }
+
+  bool _newerThan(Game game, Game job) =>
+      game.status == GameStatus.pending && game.playedAt.isAfter(job.playedAt);
 
   /// A mais recente que precisa de algo: análise rápida, ou a funda se for das últimas.
   Game? nextJob() {
@@ -311,8 +323,13 @@ class Library extends ChangeNotifier {
       }
       _asked.clear();
     } finally {
-      await engine?.close();
-      await keepAwake?.call(false);
+      // Uma falha ao encerrar não pode deixar a fila presa como "analisando".
+      try {
+        await engine?.close();
+        await keepAwake?.call(false);
+      } catch (error) {
+        debugPrint('encerrando a análise: $error');
+      }
       analysing = false;
       currentGame = '';
       deepening = false;
@@ -343,10 +360,9 @@ class Library extends ChangeNotifier {
           currentMove++;
           notifyListeners();
           // Quem acabou de jogar não espera a análise funda de uma partida antiga.
-          if (deep &&
-              _games.values.any(
-                (g) => g.status == GameStatus.pending && g.playedAt.isAfter(job.playedAt),
-              )) {
+          // Só cede a quem a fila vai pegar mesmo: ceder a uma partida desconsiderada
+          // recomeçaria esta para sempre.
+          if (deep && _scope.any((g) => _newerThan(g, job))) {
             throw _Preempted();
           }
         },
