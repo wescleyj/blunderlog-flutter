@@ -2,7 +2,10 @@
 /// junta partidas na mesma abertura) e volta ao inglês só na hora de mostrar.
 library;
 
+import 'package:dartchess/dartchess.dart';
+
 import 'l10n.dart';
+import 'pgn.dart' show maxPgnChars;
 
 const _pt = {
   'Sicilian Defense': 'Defesa Siciliana',
@@ -144,3 +147,30 @@ const _ptOnScreen = {
 /// O nome guardado, no idioma do app. O que não está em nenhuma lista fica como veio.
 String openingName(String stored) =>
     english ? _fromPt[stored] ?? stored : _ptOnScreen[stored] ?? stored;
+
+/// O nome que vale para a partida. Os sites chamam o Sistema Londres de vários nomes ("Abertura do
+/// Peão da Dama", "Indian Game"...), então ele é reconhecido pelos lances; o resto fica como veio.
+String openingFor(String named, String pgn) => _isLondon(pgn) ? _pt['London System']! : named;
+
+/// d4 e Bf4 entre os quatro primeiros lances das brancas. Antes do bispo sair, c4 (Gambito da
+/// Dama), e4 ou uma captura com o peão d (Englund, 1...c5) já levaram o jogo para outra abertura.
+bool _isLondon(String pgn) {
+  if (pgn.length > maxPgnChars) return false;
+  try {
+    final moves = PgnGame.parsePgn(pgn).moves.mainline().take(7).toList();
+    var queenPawn = false;
+    for (var i = 0; i < moves.length; i += 2) {
+      final san = moves[i].san.replaceAll(RegExp(r'[+#!?]'), '');
+      if (san == 'd4') {
+        queenPawn = true;
+      } else if (san == 'Bf4') {
+        return queenPawn;
+      } else if (san == 'c4' || san == 'e4' || san.startsWith('dx')) {
+        return false;
+      }
+    }
+  } catch (_) {
+    return false;
+  }
+  return false;
+}

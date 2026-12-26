@@ -143,7 +143,7 @@ Game? normalize(Object? raw, String username) {
       timeClass: cut('${map['time_class'] ?? ''}', 16),
       baseSeconds: base,
       increment: increment,
-      opening: cut(familyFromUrl(Uri.decodeComponent(eco)), 120),
+      opening: openingFor(cut(familyFromUrl(Uri.decodeComponent(eco)), 120), pgn),
       playedAt: DateTime.fromMillisecondsSinceEpoch((map['end_time'] as int) * 1000, isUtc: true),
     );
   } catch (_) {

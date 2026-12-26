@@ -151,7 +151,10 @@ Game? normalizeLichess(Object? raw, String username) {
       timeClass: cut('${map['speed'] ?? ''}', 16),
       baseSeconds: clock?['initial'] as int?,
       increment: clock?['increment'] as int? ?? 0,
-      opening: cut(familyFromName('${(map['opening'] as Map?)?['name'] ?? ''}'), 120),
+      opening: openingFor(
+        cut(familyFromName('${(map['opening'] as Map?)?['name'] ?? ''}'), 120),
+        pgn,
+      ),
       playedAt: DateTime.fromMillisecondsSinceEpoch(map['lastMoveAt'] as int, isUtc: true),
     );
   } catch (_) {
