@@ -27,5 +27,6 @@ obriga todo mundo a desinstalar o app para atualizar.
 
 ## Atualização pelo app
 
-Configurações → Procurar atualização consulta a lista de releases (inclusive beta), compara os
-números e abre o APK no navegador. O app não baixa nem instala nada.
+Ao abrir, e em Configurações → Procurar atualização, o app consulta a lista de releases (inclusive
+beta) e compara os números. Havendo versão nova, mostra as novidades e abre o APK no navegador; o
+app não baixa nem instala nada. "Depois" não repete o aviso da mesma versão.
