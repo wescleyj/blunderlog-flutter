@@ -148,11 +148,15 @@ Future<Evaluation> recommend(
   if (close.length < 2) return close.isEmpty ? best : close.first;
 
   if (human != null) {
-    final chances = await human(history.isEmpty ? [pos] : history);
-    double chance(Evaluation option) =>
-        chances[uciOf(pos, parseUci(pos, option.line.first)!)] ?? 0;
-    // No empate fica o que vem antes, que é o melhor para o motor.
-    return close.reduce((a, b) => chance(b) > chance(a) ? b : a);
+    try {
+      final chances = await human(history.isEmpty ? [pos] : history);
+      double chance(Evaluation option) =>
+          chances[uciOf(pos, parseUci(pos, option.line.first)!)] ?? 0;
+      // No empate fica o que vem antes, que é o melhor para o motor.
+      return close.reduce((a, b) => chance(b) > chance(a) ? b : a);
+    } catch (_) {
+      // Sem a rede (falta de memória, por exemplo) a partida não falha: segue a busca rasa.
+    }
   }
 
   // Sem sacrifício primeiro; depois o que a busca rasa já aprova; no empate, o do motor.

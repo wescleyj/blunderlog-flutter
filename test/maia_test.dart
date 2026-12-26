@@ -63,5 +63,6 @@ void main() {
     expect(await taught(maiaHuman(maia)), 'e2e4'); // roda em outro isolate
     expect(await taught((_) async => {'g1f3': 0.6, 'e2e4': 0.1, 'f2f3': 0.3}), 'g1f3');
     expect(await taught((_) async => {'f2f3': 1.0}), 'g1f3');
+    expect(await taught((_) async => throw StateError('sem memória')), isNot('f2f3'));
   });
 }
