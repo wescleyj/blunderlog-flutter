@@ -12,6 +12,7 @@ import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
 import '../core/training.dart';
+import 'king.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -63,41 +64,44 @@ class _FlashcardsState extends State<Flashcards> {
     final running = cards;
     if (running != null && index < running.length) {
       final current = index;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Sair do treino',
-                  onPressed: () => setState(() => cards = null),
-                  icon: const Icon(Icons.close),
-                ),
-                Expanded(
-                  child: LinearProgressIndicator(
-                    value: index / running.length,
-                    color: brand,
-                    backgroundColor: raised,
+      return KingBackdrop(
+        eyes: 70,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Sair do treino',
+                    onPressed: () => setState(() => cards = null),
+                    icon: const Icon(Icons.close),
                   ),
-                ),
-                Note('  ${index + 1} de ${running.length}'),
-              ],
-            ),
-            Expanded(
-              child: Flashcard(
-                widget.library,
-                running[index],
-                key: ValueKey(index),
-                // Dois toques no mesmo instante não podem pular um cartão.
-                onDone: (correct) => setState(() {
-                  if (index != current) return;
-                  if (correct) hits++;
-                  index++;
-                }),
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: index / running.length,
+                      color: brand,
+                      backgroundColor: raised,
+                    ),
+                  ),
+                  Note('  ${index + 1} de ${running.length}'),
+                ],
               ),
-            ),
-          ],
+              Expanded(
+                child: Flashcard(
+                  widget.library,
+                  running[index],
+                  key: ValueKey(index),
+                  // Dois toques no mesmo instante não podem pular um cartão.
+                  onDone: (correct) => setState(() {
+                    if (index != current) return;
+                    if (correct) hits++;
+                    index++;
+                  }),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -134,6 +138,8 @@ class _FlashcardsState extends State<Flashcards> {
                 ? 'Você está em dia.'
                 : 'Você está em dia. A próxima revisão é em ${when(session.nextDue!)}.',
           ),
+        const SizedBox(height: 24),
+        const KingPeek(),
       ],
     );
   }

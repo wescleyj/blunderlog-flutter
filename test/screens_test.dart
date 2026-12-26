@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/main.dart';
+import 'package:blunderlog/ui/king.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,6 +137,21 @@ void main() {
     expect(find.text('Onde você erra'), findsOneWidget);
     await tester.tap(find.text('Fase da partida'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('o rei aparece ao fundo ou no canto, sem tomar o toque', (tester) async {
+    await open(tester);
+    expect(find.byType(KingBackdrop), findsOneWidget);
+    expect(find.byType(KingPeek), findsNothing);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KingBackdrop), findsNothing);
+    expect(find.byType(KingPeek), findsOneWidget);
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KingBackdrop), findsOneWidget);
+    expect(find.byType(KingPeek), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
