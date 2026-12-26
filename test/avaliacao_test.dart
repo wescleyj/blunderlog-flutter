@@ -89,12 +89,7 @@ void main() {
 
   test('quem capturou a torre não "deixou de capturar" um bispo', () {
     final pos = fromFen('r3k3/8/8/2b5/8/8/8/Q1Q1K3 w - - 0 30');
-    final found = classify.kind(
-      pos,
-      parseUci(pos, 'a1a8')!,
-      best: ['c1c5'],
-      gamePhase: 'endgame',
-    );
+    final found = classify.kind(pos, parseUci(pos, 'a1a8')!, best: ['c1c5'], gamePhase: 'endgame');
     expect(found.name, isNot('missed_capture'));
   });
 }

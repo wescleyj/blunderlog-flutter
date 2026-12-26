@@ -55,7 +55,8 @@ pular quando quiser e rever depois em Configurações.
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
 O lance que o app ensina é sempre aprovado pelo Stockfish. Quando há mais de um, a rede
-[Maia](docs/maia.md) escolhe o que uma pessoa mais provavelmente faria.
+[Maia](docs/maia.md) escolhe o que uma pessoa do seu nível mais provavelmente faria. Quando o seu
+rating sobe de faixa, o app pergunta se você quer a rede do nível novo.
 
 ## O rei e a sequência de dias
 
@@ -100,7 +101,8 @@ Toque na engrenagem no alto da tela.
 **É seguro?** O código é este aqui, aberto. O app pede apenas acesso à internet.
 
 **Para onde vão os meus dados?** Para lugar nenhum. O app só conversa com o Chess.com e o Lichess (para
-baixar as partidas, que são públicas) e com o GitHub (quando você procura atualização). A
+baixar as partidas, que são públicas) e com o GitHub (quando você procura atualização ou baixa a rede
+Maia de outro nível). A
 análise fica no celular e não entra no backup do Android.
 
 **Gasta muita bateria?** Durante a análise, sim: o celular está calculando. Depois, quase nada.

@@ -116,7 +116,10 @@ void main() {
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Não sei, mostrar'));
-    await settle(tester);
+    // A resposta grava no disco: numa máquina carregada passa do tempo fixo de [settle].
+    for (var i = 0; i < 20 && find.text('Próxima').evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
     await tester.tap(find.text('Próxima'));
     await tester.tap(find.text('Próxima'), warnIfMissed: false);
     await tester.pumpAndSettle();
