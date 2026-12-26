@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:blunderlog/core/insights.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/main.dart';
 import 'package:blunderlog/ui/king.dart';
@@ -153,5 +154,31 @@ void main() {
     expect(find.byType(KingBackdrop), findsOneWidget);
     expect(find.byType(KingPeek), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('um rei por tela: o do fundo dá lugar à reação da resposta', (tester) async {
+    await open(tester);
+    Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<KingBackdrop>(find.byType(KingBackdrop)).show, isTrue);
+    await tester.tap(find.text('Não sei, mostrar'));
+    // A revisão é gravada em disco antes de a resposta aparecer: alterna o relógio real e o falso.
+    for (var i = 0; i < 20 && find.text('Próxima').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(tester.widget<KingBackdrop>(find.byType(KingBackdrop)).show, isFalse);
+    expect(tester.widget<KingFace>(find.byType(KingFace)).mood, Mood.waiting);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a reação ao erro: novo surpreende, repetido desconfia', () {
+    final first = played(1, true), second = played(2, true);
+    final insights = Insights([second, first]);
+    expect(moodFor(insights, first, first.moves.first), Mood.surprised);
+    expect(moodFor(insights, second, second.moves.first), Mood.suspicious);
   });
 }

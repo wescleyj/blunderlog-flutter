@@ -8,6 +8,7 @@ import 'core/library.dart';
 import 'core/phone_engine.dart';
 import 'core/update.dart';
 import 'ui/flashcards.dart';
+import 'ui/king.dart';
 import 'ui/patterns.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
@@ -129,7 +130,18 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
                 1 => Flashcards(library, key: ValueKey(library.username)),
                 2 => Patterns(library),
                 3 => switch (library.games.firstOrNull) {
-                  null => const Center(child: Text('Nenhuma partida ainda.')),
+                  null => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        KingFace(
+                          library.syncError.isEmpty ? Mood.waiting : Mood.impatient,
+                          height: 96,
+                        ),
+                        const Text('Nenhuma partida ainda.'),
+                      ],
+                    ),
+                  ),
                   final last => GameBody(library, last.id, title: true, key: ValueKey(last.id)),
                 },
                 _ => Games(library),
