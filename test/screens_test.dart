@@ -41,7 +41,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Como evitar'));
     await tester.pumpAndSettle();
+    // O tabuleiro e os botões já aparecem; as dicas só quando pedidas.
+    expect(find.text('Seu lance').hitTestable(), findsOneWidget);
+    expect(find.text('Não faça'), findsNothing);
+    await tester.tap(find.byTooltip('Dicas'));
+    await tester.pumpAndSettle();
     expect(find.text('Não faça'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -101,5 +108,29 @@ void main() {
     await tester.tap(find.text('Meio-jogo'));
     await tester.pumpAndSettle();
     expect(find.text('Treinar meio-jogo'), findsOneWidget);
+  });
+
+  testWidgets('desconsiderar na lista não abre a partida e dá para desfazer', (tester) async {
+    final library = await open(tester);
+    library.username = 'aluno';
+    Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);
+    await tester.tap(find.text('Partidas'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Desconsiderar esta partida').first);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Desconsiderada'), findsOneWidget);
+    expect(find.text('Partida desconsiderada'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Desfazer'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Desconsiderada'), findsNothing);
+    // Deixa o aviso terminar antes de desmontar a tela.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 }

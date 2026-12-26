@@ -8,6 +8,7 @@ import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
 import 'flashcards.dart';
+import 'settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -227,29 +228,27 @@ class _LessonScreenState extends State<LessonScreen> {
   Widget build(BuildContext context) {
     final lesson = lessons[widget.kind]!;
     return Scaffold(
-      appBar: AppBar(title: Text(lesson.title)),
+      appBar: AppBar(
+        title: Text(lesson.title),
+        actions: [
+          IconButton(
+            tooltip: 'Dicas',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => _tips(context, lesson),
+          ),
+          IconButton(
+            tooltip: 'Configurações',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _open(context, SettingsScreen(widget.library)),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
             Note('Aconteceu $count ${count == 1 ? 'vez' : 'vezes'}'),
-            Card(
-              color: raised,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(lesson.question, style: const TextStyle(fontWeight: FontWeight.w600)),
-              ),
-            ),
-            Fold(title: 'Não faça', children: [Text(lesson.avoid)]),
-            Fold(
-              title: 'Faça assim',
-              children: [
-                for (var i = 0; i < lesson.todo.length; i++)
-                  Note('${i + 1}. ${lesson.todo[i]}', color: text),
-              ],
-            ),
             if (examples.isNotEmpty) ...[
-              const Heading('Nas suas partidas'),
               Walkthrough(
                 key: ValueKey(index),
                 game: examples[index].game,
@@ -268,6 +267,29 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 }
 
+/// A pergunta, o que não fazer e o que fazer: lidos quando a pessoa quiser.
+void _tips(BuildContext context, Lesson lesson) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(lesson.question, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+          const Heading('Não faça'),
+          Text(lesson.avoid),
+          const Heading('Faça assim'),
+          for (var i = 0; i < lesson.todo.length; i++)
+            Note('${i + 1}. ${lesson.todo[i]}', color: text),
+        ],
+      ),
+    ),
+  ),
+);
+
 class Games extends StatefulWidget {
   const Games(this.library, {super.key});
   final Library library;
@@ -278,6 +300,22 @@ class Games extends StatefulWidget {
 
 class _GamesState extends State<Games> {
   String color = '';
+
+  void _toggle(BuildContext context, String id, bool ignored) {
+    widget.library.setIgnored(id, ignored);
+    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+    if (!ignored) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Partida desconsiderada'),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Desfazer',
+          onPressed: () => widget.library.setIgnored(id, false),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +348,7 @@ class _GamesState extends State<Games> {
           running: library.currentGame == game.id,
           queued: library.queued(game.id),
           onTap: () => _open(context, GameScreen(library, game.id)),
+          onIgnore: () => _toggle(context, game.id, !game.ignored),
         );
       },
     );

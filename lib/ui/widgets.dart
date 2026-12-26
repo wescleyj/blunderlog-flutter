@@ -217,10 +217,14 @@ class GameRow extends StatelessWidget {
     required this.onTap,
     this.running = false,
     this.queued = true,
+    this.onIgnore,
   });
   final Game game;
   final VoidCallback onTap;
   final bool running, queued;
+
+  /// Desconsiderar (ou voltar a considerar) sem abrir a partida.
+  final VoidCallback? onIgnore;
 
   Widget _errors() {
     if (game.ignored) {
@@ -258,6 +262,8 @@ class GameRow extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       onTap: onTap,
+      contentPadding: EdgeInsets.only(left: 16, right: onIgnore == null ? 16 : 4),
+      horizontalTitleGap: 8,
       leading: SizedBox(
         width: 58,
         child: Text(
@@ -291,7 +297,21 @@ class GameRow extends StatelessWidget {
           ),
         ],
       ),
-      trailing: _errors(),
+      trailing: onIgnore == null
+          ? _errors()
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _errors(),
+                // Afastado das contagens, para não ser tocado sem querer.
+                const SizedBox(width: 10),
+                IconButton(
+                  tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
+                  icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 20, color: muted),
+                  onPressed: onIgnore,
+                ),
+              ],
+            ),
     ),
   );
 }
