@@ -20,6 +20,12 @@ class Bar {
   final double value;
 }
 
+/// O que a resposta pede da pessoa: atenção, nada, ou mais partidas.
+enum Verdict { problem, ok, unknown }
+
+/// A resposta resumida para o bloco da tela: um valor grande e uma frase curta.
+typedef Tile = ({String label, String value, String caption});
+
 class Question {
   Question(
     this.key,
@@ -32,7 +38,11 @@ class Question {
     this.marked = -1,
     this.trainKind = '',
     this.trainPhase = '',
+    this.verdict = Verdict.unknown,
+    this.tile,
   });
+  final Verdict verdict;
+  final Tile? tile; // só quando há o que mostrar
   final String key, title, answer, advice, how;
   final List<Bar> items;
   final bool percent;
@@ -113,10 +123,18 @@ Question _phases(List<Move> moves) {
   const names = {'opening': 'na abertura', 'middlegame': 'no meio-jogo', 'endgame': 'no final'};
   var answer = 'Ainda não há lances suficientes para comparar as fases.';
   var advice = '', phase = '';
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (items.length >= 2) {
     final ordered = [...items]..sort((a, b) => b.value.compareTo(a.value));
     final top = ordered[0], second = ordered[1];
-    answer = second.value > 0 && top.value < second.value * 1.1
+    final even = second.value > 0 && top.value < second.value * 1.1;
+    verdict = even || top.value == 0 ? Verdict.ok : Verdict.problem;
+    if (verdict == Verdict.problem) {
+      final name = items.firstWhere((i) => i.key == top.key).label;
+      tile = (label: 'Fase', value: name, caption: 'onde você mais erra');
+    }
+    answer = even
         ? 'Você erra quase igual ${names[top.key]} e ${names[second.key]}.'
         : 'Você erra mais ${names[top.key]}: ${decimal(top.value)} a cada 100 lances.';
     advice = tips[top.key]!;
@@ -131,6 +149,8 @@ Question _phases(List<Move> moves) {
     items,
     marked: _worst(items),
     trainPhase: phase,
+    verdict: verdict,
+    tile: tile,
   );
 }
 
@@ -178,6 +198,14 @@ Question _pieces(List<Move> moves) {
     percent: true,
     marked: _worst(items),
     trainKind: total >= _minCount ? 'hung_piece' : '',
+    verdict: total >= _minCount ? Verdict.problem : Verdict.unknown,
+    tile: total >= _minCount
+        ? (
+            label: 'Peças penduradas',
+            value: items.first.label,
+            caption: '${ordered.first.value} de $total vezes',
+          )
+        : null,
   );
 }
 
@@ -199,9 +227,18 @@ Question _speed(List<Move> moves) {
   );
   final values = {for (final i in items) i.key: i.value};
   var answer = 'Ainda não há lances suficientes para comparar.', advice = '';
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (values.containsKey('fast') && values.length >= 2) {
     final calm = (values['mid'] ?? values['slow'])!;
+    verdict = Verdict.ok;
     if (calm > 0 && values['fast']! >= calm * _clearRatio) {
+      verdict = Verdict.problem;
+      tile = (
+        label: 'Pressa',
+        value: '${decimal(values['fast']! / calm)}×',
+        caption: 'mais erros nos lances rápidos',
+      );
       answer = 'Sim: nos lances rápidos você erra ${decimal(values['fast']! / calm)} vezes mais.';
       advice = 'Segure a mão por $_fast segundos e olhe as capturas do adversário.';
     } else {
@@ -217,6 +254,8 @@ Question _speed(List<Move> moves) {
     '$_howRate Separados pelo tempo que você gastou no lance.',
     items,
     marked: _worst(items),
+    verdict: verdict,
+    tile: tile,
   );
 }
 
@@ -239,10 +278,19 @@ Question _clock(List<Game> games) {
   ]);
   final values = {for (final i in items) i.key: i.value};
   var answer = 'Ainda não há lances suficientes em cada faixa de tempo.', advice = '';
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (values.containsKey('high') && values.length >= 2) {
     final short = (values['low'] ?? values['mid'])!, calm = values['high']!;
     final label = values.containsKey('low') ? 'menos de 20%' : 'menos da metade';
+    verdict = Verdict.ok;
     if (calm > 0 && short >= calm * _clearRatio) {
+      verdict = Verdict.problem;
+      tile = (
+        label: 'Relógio',
+        value: '${decimal(short / calm)}×',
+        caption: 'mais erros com $label do tempo',
+      );
       answer =
           'O relógio pesa: com $label do tempo, você erra ${decimal(short / calm)} vezes mais.';
       advice = 'Gaste menos nos lances fáceis do começo. Jogar com incremento também ajuda.';
@@ -262,6 +310,8 @@ Question _clock(List<Game> games) {
     '$_howRate O tempo é o que havia quando você começou a pensar no lance.',
     items,
     marked: _worst(items),
+    verdict: verdict,
+    tile: tile,
   );
 }
 
@@ -294,7 +344,10 @@ Question _openings(List<Game> games) {
   var answer = 'Ainda não há partidas suficientes na mesma abertura para comparar.';
   var advice = 'Cada abertura precisa de pelo menos $_minOpeningGames partidas analisadas.';
   var marked = -1;
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (rows.isNotEmpty && rows.first.value >= 48) {
+    verdict = Verdict.ok;
     answer = 'Nenhuma abertura está te prejudicando.';
     advice = 'Você chega ao meio-jogo equilibrado. Seu ganho está em outro lugar.';
   } else if (rows.isNotEmpty) {
@@ -305,6 +358,12 @@ Question _openings(List<Game> games) {
         'de vitória.';
     advice = 'Reveja os primeiros dez lances dessa abertura. Escolha um só jeito e repita.';
     marked = 0;
+    verdict = Verdict.problem;
+    tile = (
+      label: 'Aberturas',
+      value: '${decimal(worst.value)}%',
+      caption: 'de chance ao sair: ${worst.label}',
+    );
   }
   return Question(
     'openings',
@@ -316,6 +375,8 @@ Question _openings(List<Game> games) {
     rows.take(8).toList(),
     percent: true,
     marked: marked,
+    verdict: verdict,
+    tile: tile,
   );
 }
 
@@ -329,9 +390,12 @@ Question _color(List<Game> games) {
   }
   var answer = 'Ainda não há partidas suficientes das duas cores.', advice = '';
   var marked = -1;
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (items.length == 2) {
     final ordered = [...items]..sort((a, b) => a.value.compareTo(b.value));
     final worst = ordered[0], best = ordered[1];
+    verdict = Verdict.ok;
     if (best.value - worst.value < 7) {
       answer = 'Vai quase igual: ${decimal(worst.value)}% e ${decimal(best.value)}% de vitórias.';
       advice = 'A cor não é o seu problema. Foque no erro que mais se repete.';
@@ -340,6 +404,12 @@ Question _color(List<Game> games) {
       answer = 'Você vai pior de $name: ${decimal(worst.value)}% de vitórias.';
       advice = 'Escolha uma só resposta de $name e repita até decorar.';
       marked = items.indexOf(worst);
+      verdict = Verdict.problem;
+      tile = (
+        label: 'De $name',
+        value: '${decimal(worst.value)}%',
+        caption: 'de vitórias (${best.label.toLowerCase()}: ${decimal(best.value)}%)',
+      );
     }
   }
   return Question(
@@ -351,6 +421,8 @@ Question _color(List<Game> games) {
     items,
     percent: true,
     marked: marked,
+    verdict: verdict,
+    tile: tile,
   );
 }
 
@@ -402,6 +474,14 @@ Question _conversion(List<Game> games) {
     percent: true,
     marked: lost > 0 ? items.length - 1 : -1,
     trainKind: kind,
+    verdict: total < _minCount
+        ? Verdict.unknown
+        : lost == 0
+        ? Verdict.ok
+        : Verdict.problem,
+    tile: total >= _minCount && lost > 0
+        ? (label: 'Partidas ganhas', value: '$lost de $total', caption: 'deixaram de ser vitória')
+        : null,
   );
 }
 
@@ -452,6 +532,19 @@ Question? _endings(List<Game> games) {
     items,
     percent: true,
     marked: total >= _minCount ? items.indexWhere((i) => i.label == top.key) : -1,
+    verdict: total >= _minCount ? Verdict.problem : Verdict.unknown,
+    tile: total >= _minCount
+        ? (
+            label: 'Derrotas',
+            value: '${top.value} de $total',
+            caption: const {
+              'Xeque-mate': 'por xeque-mate',
+              'Você desistiu': 'por desistência',
+              'Tempo esgotado': 'no tempo',
+              'Partida abandonada': 'por abandono',
+            }[top.key]!,
+          )
+        : null,
   );
 }
 
@@ -475,20 +568,32 @@ Question _progress(List<Game> games) {
   ];
   var answer = 'Ainda é cedo para dizer se você está melhorando.';
   var advice = 'Com $_minTrendGames partidas analisadas já dá para comparar.';
+  var verdict = Verdict.unknown;
+  Tile? tile;
   if (games.length >= _minTrendGames) {
     final half = games.length ~/ 2;
     final before = games.take(half), after = games.skip(half);
     final old = _rate(errors(before), total(before)), now = _rate(errors(after), total(after));
     final detail = 'de ${decimal(old)} para ${decimal(now)} erros a cada 100 lances';
     advice = 'Escolha um só tipo de erro para vigiar nas próximas dez partidas.';
+    var trend = 'Estável';
+    verdict = Verdict.problem;
     if (now <= old * (1 - _trendRatio)) {
       answer = 'Você está melhorando: $detail.';
+      trend = 'Melhorando';
+      verdict = Verdict.ok;
       advice = 'Continue com o mesmo foco até esse erro sair do primeiro lugar.';
     } else if (now >= old * (1 + _trendRatio)) {
       answer = 'Você ainda não está melhorando: $detail.';
+      trend = 'Ainda não melhorou';
     } else {
       answer = 'Você está estável: $detail.';
     }
+    tile = (
+      label: 'Evolução',
+      value: trend,
+      caption: 'de ${decimal(old)} para ${decimal(now)} erros a cada 100 lances',
+    );
   }
   return Question(
     'progress',
@@ -498,5 +603,7 @@ Question _progress(List<Game> games) {
     '$_howRate Compara a metade mais antiga das partidas com a mais recente.',
     items,
     marked: items.length - 1,
+    verdict: verdict,
+    tile: tile,
   );
 }

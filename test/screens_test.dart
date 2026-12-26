@@ -139,8 +139,15 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Padrões'));
     await tester.pumpAndSettle();
-    expect(find.text('Onde você erra'), findsOneWidget);
-    await tester.tap(find.text('Fase da partida'));
+    expect(find.text('O que mais te custa'), findsOneWidget);
+    expect(find.text('Material de graça ignorado'), findsOneWidget);
+    final waiting = find.textContaining('juntando dados');
+    await tester.ensureVisible(waiting);
+    await tester.pumpAndSettle();
+    await tester.tap(waiting);
+    await tester.pumpAndSettle();
+    expect(find.text('Fase da partida'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
