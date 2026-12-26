@@ -114,7 +114,7 @@ class Engine {
         if (!done.isCompleted) done.complete();
       } else {
         final info = parseInfo(line, pos.turn);
-        if (info != null) found[info.$1] = info.$2;
+        if (info != null) found[info.$1] = _keepLine(found[info.$1], info.$2, line);
       }
     });
     try {
@@ -132,6 +132,20 @@ class Engine {
       );
     return [for (final key in found.keys.toList()..sort()) found[key]!];
   }
+}
+
+/// A busca que para no meio deixa um placar parcial (lowerbound ou upperbound) com a linha
+/// cortada em um ou dois lances. Vale o placar novo, com a linha inteira de antes se o
+/// primeiro lance é o mesmo: é por ela que se vê o castigo.
+Evaluation _keepLine(Evaluation? old, Evaluation fresh, String info) {
+  if (old == null ||
+      !info.contains('bound ') ||
+      fresh.line.isEmpty ||
+      fresh.line.length >= old.line.length ||
+      fresh.line.first != old.line.first) {
+    return fresh;
+  }
+  return Evaluation(fresh.whiteWin, fresh.whiteMate, old.line);
 }
 
 /// Lê uma linha "info ... score cp 30 ... pv e2e4 e7e5". O placar vem de quem vai jogar.

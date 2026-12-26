@@ -7,7 +7,7 @@ library;
 import 'board.dart';
 import 'classify.dart' as classify;
 
-const rulesVersion = 2;
+const rulesVersion = 3;
 
 /// Pisos da análise (o que se mede), separados da régua (como se julga): abaixo de
 /// [rawFloor] não se guarda linha; a partir de [teachFloor] se calcula a recomendação.
