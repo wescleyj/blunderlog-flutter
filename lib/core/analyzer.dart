@@ -96,10 +96,12 @@ Future<Move> analyzeMove(
 
   // Aqui só se mede. Julgar é com `diagnose`, que pode ser refeito sem o motor.
   final keep = loss >= rawFloor;
+  if (keep) reply = await complete(engine, after, reply, deep);
   var shown = before;
   double? shallow;
   if (loss >= teachFloor) {
     shown = await recommend(engine, pos, before, deep, uci, human: human, history: history);
+    shown = await complete(engine, pos, shown, deep);
     shallow = await shallowLoss(engine, pos, after);
   }
   final raw = (
@@ -116,6 +118,21 @@ Future<Move> analyzeMove(
     replyLine: keep ? reply.line.take(classify.rawPlies).toList() : const <String>[],
   );
   return Move.diagnosed(item.ply, raw, item.clockBefore, item.secondsSpent);
+}
+
+/// A busca pode parar logo ao achar um lance novo, com a linha de um ou dois lances só: sem o
+/// resto não dá para ver o que se ganha ou perde. Aí pergunta o que vem depois do primeiro.
+Future<Evaluation> complete(Engine engine, Position pos, Evaluation found, int nodes) async {
+  if (found.whiteMate != null || found.line.isEmpty || found.line.length >= classify.linePlies) {
+    return found;
+  }
+  final first = parseUci(pos, found.line.first);
+  if (first == null) return found;
+  final next = pos.playUnchecked(first);
+  if (next.isGameOver) return found;
+  final rest = (await engine.evaluate(next, nodes)).line;
+  if (rest.length + 1 <= found.line.length) return found;
+  return Evaluation(found.whiteWin, found.whiteMate, [found.line.first, ...rest]);
 }
 
 /// Quanto o lance parece custar para quem só olha poucos lances à frente.
