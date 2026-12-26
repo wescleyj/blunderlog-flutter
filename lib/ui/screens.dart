@@ -51,6 +51,10 @@ class _WelcomeState extends State<Welcome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: KingFace(Mood.content, height: 88),
+                ),
                 const Text(
                   'Blunderlog',
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
@@ -108,6 +112,8 @@ class _HomeState extends State<Home> {
     final relapses = repeated.where((r) => r.state.relapse).length;
     return KingBackdrop(
       eyes: 40,
+      // Sem partida analisada ainda, ele espera junto.
+      mood: library.analysed == 0 ? Mood.waiting : Mood.curious,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -181,13 +187,20 @@ class _HomeState extends State<Home> {
       '${r.state.relapse ? 'Retrocedeu, ' : ''}errou ${r.errors} de ${r.reached}',
       style: const TextStyle(color: muted),
     ),
-    onTap: () => _open(context, PositionScreen(r)),
+    onTap: () => _open(
+      context,
+      PositionScreen(
+        r,
+        mood: r.state.overcome ? Mood.content : (r.state.relapse ? Mood.annoyed : Mood.suspicious),
+      ),
+    ),
   );
 }
 
 class PositionScreen extends StatelessWidget {
-  const PositionScreen(this.position, {super.key});
+  const PositionScreen(this.position, {super.key, this.mood = Mood.suspicious});
   final Repeated position;
+  final Mood mood;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -196,7 +209,12 @@ class PositionScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Note(position.example.game.opening),
+          Row(
+            children: [
+              Expanded(child: Note(position.example.game.opening)),
+              KingFace(mood),
+            ],
+          ),
           Tally(errors: position.errors, reached: position.reached),
           Walkthrough(game: position.example.game, move: position.example.move),
         ],
@@ -255,7 +273,15 @@ class _LessonScreenState extends State<LessonScreen> {
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            Note('Aconteceu $count ${count == 1 ? 'vez' : 'vezes'}'),
+            Row(
+              children: [
+                Expanded(child: Note('Aconteceu $count ${count == 1 ? 'vez' : 'vezes'}')),
+                if (examples.isNotEmpty)
+                  KingFace(
+                    moodFor(widget.library.insights, examples[index].game, examples[index].move),
+                  ),
+              ],
+            ),
             if (examples.isNotEmpty) ...[
               Walkthrough(
                 key: ValueKey(index),
@@ -410,6 +436,7 @@ class GameBody extends StatelessWidget {
           if (game.ignored)
             const Note('Desconsiderada: não conta nas lições nem nos flashcards.', color: warn),
           if (game.status == GameStatus.pending) ...[
+            const Center(child: KingFace(Mood.waiting, height: 72)),
             Note(
               library.currentGame == id
                   ? 'Analisando com o Stockfish: lance ${library.currentMove}'
@@ -424,7 +451,13 @@ class GameBody extends StatelessWidget {
               ),
             if (library.currentGame == id) const LinearProgressIndicator(color: brand),
           ],
-          if (timeline != null) GameChart(game, timeline, key: ValueKey(id)),
+          if (timeline != null)
+            GameChart(
+              game,
+              timeline,
+              key: ValueKey(id),
+              mood: (move) => moodFor(library.insights, game, move),
+            ),
           if (game.status == GameStatus.done)
             Note(
               '${_count(game.count('blunder'), 'erro grave', 'erros graves')}, '

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/update.dart';
+import 'king.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -29,7 +30,13 @@ Future<void> offerUpdate(BuildContext context, Release release, File skipped) as
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
-      title: Text('Versão ${release.version} disponível'),
+      title: Row(
+        children: [
+          const KingFace(Mood.radiant, height: 56),
+          const SizedBox(width: 12),
+          Expanded(child: Text('Versão ${release.version} disponível')),
+        ],
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

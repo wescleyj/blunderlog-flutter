@@ -42,9 +42,20 @@ marcado como **Retrocedeu**.
 
 ## As abas
 
-**Visual.** Tema escuro em tons de verde. O rei do ícone aparece grande e apagado atrás das Lições e
-das perguntas dos Flashcards, e pequeno, espiando do canto, no começo dos Flashcards. Ele é parado
-e não recebe toque.
+**Visual.** Tema escuro em tons de verde. O rei do ícone é o mascote do app: aparece grande e
+apagado atrás das Lições e das perguntas dos Flashcards, espia do canto no começo dos Flashcards e
+nas Configurações, e reage perto do tabuleiro, sem texto. Um rei por tela, parado e sem receber
+toque.
+
+| Expressão | Quando |
+|---|---|
+| Surpreso | Um tipo de erro que ainda não tinha acontecido |
+| Desconfiado | Um erro que se repete, ou um flashcard errado |
+| Meio bravo | Um erro que você já tinha corrigido e voltou |
+| Contente | Erro do oponente aproveitado, ou flashcard certo |
+| Radiante | Três acertos seguidos, ou sessão sem erros |
+| Esperando | Análise em andamento, nada para mostrar ainda, ou "Não sei" |
+| Impaciente | Erro do oponente que passou, ou falha ao buscar partidas |
 
 **Lições.** Pontos fracos e posições em que você já errou mais de uma vez, com filtro por cor e por
 parte da partida (abertura, meio-jogo, final). "Como evitar" abre os exemplos no tabuleiro, com os

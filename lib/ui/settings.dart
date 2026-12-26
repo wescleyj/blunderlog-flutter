@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/library.dart';
 import '../core/update.dart';
+import 'king.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -113,6 +114,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Note(installHint),
             ],
+            const SizedBox(height: 16),
+            KingPeek(mood: _release != null ? Mood.content : Mood.curious),
           ],
         ),
       ),
