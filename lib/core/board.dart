@@ -1,12 +1,25 @@
-/// Ajudas sobre a biblioteca de xadrez (dartchess) e descrição dos lances em português.
+/// Ajudas sobre a biblioteca de xadrez (dartchess) e descrição dos lances no idioma do app.
 library;
 
 import 'package:dartchess/dartchess.dart';
 
+import 'l10n.dart';
+
 const values = {Role.pawn: 1, Role.knight: 3, Role.bishop: 3, Role.rook: 5, Role.queen: 9};
 
-/// Nome e gênero (true = feminino).
-const names = {
+/// Nome e gênero (true = feminino; em inglês não importa).
+Map<String, (String, bool)> get names => english ? _namesEn : _namesPt;
+
+const _namesEn = {
+  'pawn': ('pawn', false),
+  'knight': ('knight', false),
+  'bishop': ('bishop', false),
+  'rook': ('rook', false),
+  'queen': ('queen', false),
+  'king': ('king', false),
+};
+
+const _namesPt = {
   'pawn': ('peão', false),
   'knight': ('cavalo', false),
   'bishop': ('bispo', false),
@@ -72,9 +85,10 @@ Iterable<NormalMove> legalMoves(Position pos) sync* {
   }
 }
 
+/// Notação do lance: as letras das peças em português ou em inglês.
 String sanPt(Position pos, NormalMove move) {
   final san = pos.makeSan(move).$2;
-  if (san.startsWith('O-O')) return san;
+  if (english || san.startsWith('O-O')) return san;
   return san.replaceAllMapped(
     RegExp('[NRQK]'),
     (m) => const {'N': 'C', 'R': 'T', 'Q': 'D', 'K': 'R'}[m[0]]!,
@@ -84,7 +98,11 @@ String sanPt(Position pos, NormalMove move) {
 /// noun('queen', 'seu') -> 'sua dama'; noun('queen', 'o') -> 'a dama'.
 String noun(String piece, [String article = '']) {
   final (name, feminine) = names[piece]!;
-  final word = feminine ? const {'seu': 'sua', 'o': 'a', 'do': 'da'}[article] ?? article : article;
+  final word = english
+      ? const {'seu': 'your', 'o': 'the', 'do': 'of the'}[article] ?? article
+      : feminine
+      ? const {'seu': 'sua', 'o': 'a', 'do': 'da'}[article] ?? article
+      : article;
   return '$word $name'.trim();
 }
 
@@ -92,18 +110,24 @@ String noun(String piece, [String article = '']) {
 String describe(Position pos, NormalMove move) {
   final san = sanPt(pos, move);
   if (isCastling(pos, move)) {
-    final side = move.to.file > move.from.file ? 'pequeno' : 'grande';
-    return 'roque $side ($san)';
+    final short = move.to.file > move.from.file;
+    return tr(
+      'roque ${short ? 'pequeno' : 'grande'} ($san)',
+      '${short ? 'short' : 'long'} castling ($san)',
+    );
   }
   final piece = names[roleName(pos.board.roleAt(move.from)!)]!.$1;
-  final verb = isCapture(pos, move) ? 'captura em' : 'para';
+  final verb = isCapture(pos, move) ? tr('captura em', 'takes on') : tr('para', 'to');
   var suffix = '';
-  if (move.promotion != null) suffix += ', promovendo a ${names[roleName(move.promotion!)]!.$1}';
+  if (move.promotion != null) {
+    final to = names[roleName(move.promotion!)]!.$1;
+    suffix += tr(', promovendo a $to', ', promoting to a $to');
+  }
   final after = pos.playUnchecked(move);
   if (after.isCheckmate) {
-    suffix += ' com xeque-mate';
+    suffix += tr(' com xeque-mate', ' with checkmate');
   } else if (after.isCheck) {
-    suffix += ' com xeque';
+    suffix += tr(' com xeque', ' with check');
   }
   return '$piece $verb ${move.to.name}$suffix ($san)';
 }

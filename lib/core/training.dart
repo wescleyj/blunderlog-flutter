@@ -10,6 +10,7 @@ import 'board.dart';
 import 'classify.dart' as classify;
 import 'engine.dart';
 import 'insights.dart';
+import 'l10n.dart';
 import 'models.dart';
 
 const sessionSize = 10;
@@ -111,28 +112,49 @@ const _sameChance = 2;
 /// motor a ele.
 String praise(Position pos, NormalMove move, List<String> reply, double chance) {
   final after = pos.playUnchecked(move);
-  final chanceText = 'Sua chance de vitória fica em ${chance.round()}%.';
-  if (after.isCheckmate) return 'Dá xeque-mate.';
+  final chanceText = tr(
+    'Sua chance de vitória fica em ${chance.round()}%.',
+    'Your winning chance stays at ${chance.round()}%.',
+  );
+  if (after.isCheckmate) return tr('Dá xeque-mate.', "It's checkmate.");
   final role = pos.board.roleAt(move.from)!;
   final home = move.from.rank.value == (pos.turn == Side.white ? 0 : 7);
+  final captured = noun(roleName(pos.board.roleAt(move.to) ?? Role.pawn), 'o');
   final reasons = <String>[
     if (classify.exchangeGain(pos, move) > 0)
-      'Ganha material: captura ${noun(roleName(pos.board.roleAt(move.to) ?? Role.pawn), 'o')} '
-          'em ${move.to.name}.',
-    if (isCastling(pos, move)) 'Põe o seu rei em segurança e liga as torres.',
-    if (after.isCheck) 'Dá xeque.',
+      tr(
+        'Ganha material: captura $captured em ${move.to.name}.',
+        'It wins material: takes $captured on ${move.to.name}.',
+      ),
+    if (isCastling(pos, move))
+      tr(
+        'Põe o seu rei em segurança e liga as torres.',
+        'It gets your king safe and links the rooks.',
+      ),
+    if (after.isCheck) tr('Dá xeque.', 'It gives check.'),
     if (role != Role.king && classify.threatened(pos, move.from))
-      'Tira ${noun(roleName(role), 'seu')} do ataque.',
-    if (classify.forkTargets(pos, move).length >= 2) 'Ataca duas peças de uma vez.',
+      tr(
+        'Tira ${noun(roleName(role), 'seu')} do ataque.',
+        'It moves ${noun(roleName(role), 'seu')} out of attack.',
+      ),
+    if (classify.forkTargets(pos, move).length >= 2)
+      tr('Ataca duas peças de uma vez.', 'It attacks two pieces at once.'),
     if (home && classify.phase(pos) == 'opening' && (role == Role.knight || role == Role.bishop))
-      'Coloca ${noun(roleName(role), 'o')} no jogo.',
+      tr(
+        'Coloca ${noun(roleName(role), 'o')} no jogo.',
+        'It brings ${noun(roleName(role), 'o')} into the game.',
+      ),
     if (role == Role.pawn && const {'d4', 'e4', 'd5', 'e5'}.contains(move.to.name))
-      'Ocupa o centro.',
+      tr('Ocupa o centro.', 'It takes the center.'),
   ];
   final safe = reply.isNotEmpty && classify.lineGain(after, reply, pos.turn) >= 0;
   return [
     ...reasons.take(2),
-    if (safe) 'Na melhor resposta do adversário você não perde material.',
+    if (safe)
+      tr(
+        'Na melhor resposta do adversário você não perde material.',
+        "Against your opponent's best reply you lose no material.",
+      ),
     chanceText,
   ].join(' ');
 }
@@ -156,9 +178,12 @@ Future<Answer> judge(Move move, String? uci, Future<Evaluation> Function(Positio
   if (lost < classify.inaccuracy) {
     final first = parseUci(pos, best)!;
     final equal = lost <= _sameChance;
+    final won = noun(roleName(pos.board.roleAt(first.to) ?? Role.pawn), 'o');
     final gain = classify.exchangeGain(pos, first) > 0
-        ? ' Ele ganha ${noun(roleName(pos.board.roleAt(first.to) ?? Role.pawn), 'o')}.'
+        ? tr(' Ele ganha $won.', ' It wins $won.')
         : '';
+    final other = describe(pos, first);
+    final best0 = move.winBefore.round(), mine = winAfter.round();
     return Answer(
       true,
       false,
@@ -166,9 +191,11 @@ Future<Answer> judge(Move move, String? uci, Future<Evaluation> Function(Positio
       praise(pos, attempt, reply.line, winAfter),
       equal: equal,
       comparison: equal
-          ? 'Ele e ${describe(pos, first)} são igualmente bons.'
-          : 'Um pouco melhor seria ${describe(pos, first)}: ${move.winBefore.round()}% contra '
-                '${winAfter.round()}% do seu.$gain',
+          ? tr('Ele e $other são igualmente bons.', 'It and $other are equally good.')
+          : tr(
+              'Um pouco melhor seria $other: $best0% contra $mine% do seu.$gain',
+              'Slightly better would be $other: $best0% against $mine% for yours.$gain',
+            ),
     );
   }
   final found = classify.kind(

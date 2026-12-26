@@ -4,6 +4,7 @@ library;
 import 'dart:math';
 
 import 'board.dart';
+import 'l10n.dart';
 import 'lessons.dart';
 import 'models.dart';
 
@@ -270,7 +271,10 @@ List<Step> steps(Move move) {
       after.fen,
       played.from.name,
       landing(pos, played).name,
-      'Você jogou ${describe(pos, played)}. ${_flaw(move)}',
+      tr(
+        'Você jogou ${describe(pos, played)}. ${_flaw(move)}',
+        'You played ${describe(pos, played)}. ${_flaw(move)}',
+      ),
     ),
   ];
   final reply = move.replyLine.isEmpty ? null : parseUci(after, move.replyLine.first);
@@ -281,7 +285,10 @@ List<Step> steps(Move move) {
         after.playUnchecked(reply).fen,
         reply.from.name,
         landing(after, reply).name,
-        'A melhor resposta é ${describe(after, reply)}. ${_punishment(move)}',
+        tr(
+          'A melhor resposta é ${describe(after, reply)}. ${_punishment(move)}',
+          'The best reply is ${describe(after, reply)}. ${_punishment(move)}',
+        ),
         linePt(after, move.replyLine),
       ),
     );
@@ -294,7 +301,10 @@ List<Step> steps(Move move) {
         pos.playUnchecked(best).fen,
         best.from.name,
         landing(pos, best).name,
-        'O melhor era ${describe(pos, best)}. ${_reward(move)}',
+        tr(
+          'O melhor era ${describe(pos, best)}. ${_reward(move)}',
+          'The best was ${describe(pos, best)}. ${_reward(move)}',
+        ),
         linePt(pos, move.bestLine),
       ),
     );
@@ -303,12 +313,18 @@ List<Step> steps(Move move) {
 }
 
 String _situation(Move move) {
-  final side = move.fen.split(' ')[1] == 'w' ? 'brancas' : 'pretas';
-  var text = 'É a sua vez, de $side. Sua chance de vitória é de ${move.winBefore.round()}%.';
+  final white = move.fen.split(' ')[1] == 'w';
+  final chance = move.winBefore.round();
+  var text = tr(
+    'É a sua vez, de ${white ? 'brancas' : 'pretas'}. Sua chance de vitória é de $chance%.',
+    'Your turn, playing ${white ? 'White' : 'Black'}. Your winning chance is $chance%.',
+  );
   if (move.clockBefore != null) {
-    text += ' Você tem ${seconds(move.clockBefore!)} no relógio';
+    final left = seconds(move.clockBefore!);
+    text += tr(' Você tem $left no relógio', ' You have $left on the clock');
     if (move.secondsSpent != null) {
-      text += ' e vai gastar ${seconds(move.secondsSpent!)} neste lance';
+      final spent = seconds(move.secondsSpent!);
+      text += tr(' e vai gastar $spent neste lance', ' and will spend $spent on this move');
     }
     text += '.';
   }
@@ -316,29 +332,50 @@ String _situation(Move move) {
 }
 
 String _flaw(Move move) {
-  final drop =
-      'Sua chance de vitória caiu de ${move.winBefore.round()}% para ${move.winAfter.round()}%.';
+  final before = move.winBefore.round(), after = move.winAfter.round();
+  final drop = tr(
+    'Sua chance de vitória caiu de $before% para $after%.',
+    'Your winning chance fell from $before% to $after%.',
+  );
   final d = move.detail;
   switch (move.kind) {
     case 'hung_piece':
     case 'ignored_threat':
-      final where = '${noun(d['piece'], 'seu')} em ${d['square']}';
+      final piece = noun(d['piece'], 'seu');
+      final where = tr('$piece em ${d['square']}', '$piece on ${d['square']}');
+      final start = '${where[0].toUpperCase()}${where.substring(1)}';
       if (d['moved_there'] == true) {
         final end = noun(d['piece'], 'o').startsWith('a ') ? 'a' : 'o';
-        return '${where[0].toUpperCase()}${where.substring(1)} pode ser capturad$end. $drop';
+        return tr('$start pode ser capturad$end. $drop', '$start can be captured. $drop');
       }
       if (move.kind == 'ignored_threat') {
-        return 'Mas $where já estava sob ataque. $drop';
+        return tr(
+          'Mas $where já estava sob ataque. $drop',
+          'But $where was already attacked. $drop',
+        );
       }
-      return 'Com isso, $where fica sem defesa suficiente. $drop';
+      return tr(
+        'Com isso, $where fica sem defesa suficiente. $drop',
+        'This leaves $where without enough defense. $drop',
+      );
     case 'missed_capture':
-      return 'Mas ${noun(d['piece'], 'o')} em ${d['square']} estava de graça. $drop';
+      final piece = noun(d['piece'], 'o');
+      return tr(
+        'Mas $piece em ${d['square']} estava de graça. $drop',
+        'But $piece on ${d['square']} was free. $drop',
+      );
     case 'lost_pawn':
-      return 'Isso entrega um peão. $drop';
+      return tr('Isso entrega um peão. $drop', 'This gives away a pawn. $drop');
     case 'missed_pawn':
-      return 'Mas o peão em ${d['square']} podia ser ganho. $drop';
+      return tr(
+        'Mas o peão em ${d['square']} podia ser ganho. $drop',
+        'But the pawn on ${d['square']} could be won. $drop',
+      );
     case 'missed_mate':
-      return 'Mas havia mate em ${d['mate_in']}. $drop';
+      return tr(
+        'Mas havia mate em ${d['mate_in']}. $drop',
+        'But there was mate in ${d['mate_in']}. $drop',
+      );
     default:
       return drop;
   }
@@ -349,37 +386,67 @@ String _punishment(Move move) {
   switch (move.kind) {
     case 'hung_piece':
     case 'ignored_threat':
-      return 'Você perde ${noun(d['piece'], 'o')} sem compensação suficiente.';
+      final piece = noun(d['piece'], 'o');
+      return tr(
+        'Você perde $piece sem compensação suficiente.',
+        'You lose $piece without enough compensation.',
+      );
     case 'allowed_fork':
       final targets = [
-        for (final t in d['targets'] as List) '${noun(t['piece'], 'o')} em ${t['square']}',
+        for (final t in d['targets'] as List)
+          tr(
+            '${noun(t['piece'], 'o')} em ${t['square']}',
+            '${noun(t['piece'], 'o')} on ${t['square']}',
+          ),
       ];
       final last = targets.removeLast();
-      return 'Ela ataca ao mesmo tempo ${targets.join(', ')} e $last.';
+      return tr(
+        'Ela ataca ao mesmo tempo ${targets.join(', ')} e $last.',
+        'It attacks ${targets.join(', ')} and $last at the same time.',
+      );
     case 'lost_pawn':
-      return 'Você fica com um peão a menos.';
+      return tr('Você fica com um peão a menos.', 'You end up a pawn down.');
     case 'allowed_tactic':
-      return 'É o começo de uma sequência que ganha material.';
+      return tr(
+        'É o começo de uma sequência que ganha material.',
+        'It starts a sequence that wins material.',
+      );
     case 'allowed_mate':
-      return 'A partir daqui o mate é forçado, em ${d['mate_in']}.';
+      return tr(
+        'A partir daqui o mate é forçado, em ${d['mate_in']}.',
+        'From here mate is forced, in ${d['mate_in']}.',
+      );
     case 'king_safety':
-      return 'Ele aproveita o espaço aberto perto do seu rei.';
+      return tr(
+        'Ele aproveita o espaço aberto perto do seu rei.',
+        'They use the open space near your king.',
+      );
     default:
-      return 'Você não perde material na hora, mas a posição fica mais difícil.';
+      return tr(
+        'Você não perde material na hora, mas a posição fica mais difícil.',
+        "You don't lose material right away, but the position gets harder.",
+      );
   }
 }
 
 String _reward(Move move) {
   switch (move.kind) {
     case 'missed_mate':
-      return 'É o primeiro lance do mate forçado.';
+      return tr('É o primeiro lance do mate forçado.', "It's the first move of the forced mate.");
     case 'missed_capture':
-      return 'Ganha ${noun(move.detail['piece'], 'o')} com segurança.';
+      final piece = noun(move.detail['piece'], 'o');
+      return tr('Ganha $piece com segurança.', 'It safely wins $piece.');
     case 'missed_tactic':
-      return 'É o começo de uma sequência que ganha material.';
+      return tr(
+        'É o começo de uma sequência que ganha material.',
+        'It starts a sequence that wins material.',
+      );
     case 'missed_pawn':
-      return 'Ganha um peão com segurança.';
+      return tr('Ganha um peão com segurança.', 'It safely wins a pawn.');
     default:
-      return 'Ele mantém a sua chance de vitória em ${move.winBefore.round()}%.';
+      return tr(
+        'Ele mantém a sua chance de vitória em ${move.winBefore.round()}%.',
+        'It keeps your winning chance at ${move.winBefore.round()}%.',
+      );
   }
 }

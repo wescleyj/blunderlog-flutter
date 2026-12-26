@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../core/king_widget.dart';
+import '../core/l10n.dart';
 import '../core/streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -24,23 +25,32 @@ class StreakLine extends StatelessWidget {
         children: [
           Text(
             state.streak == 0 && state.done == 0
-                ? 'Revise 1 erro para começar uma sequência'
+                ? tr('Revise 1 erro para começar uma sequência', 'Review 1 error to start a streak')
                 : state.subtitle,
             textAlign: TextAlign.center,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: Gap.s),
           LinearProgressIndicator(value: (state.done / state.goal).clamp(0, 1)),
-          if (record > state.streak) Note('Recorde: $record ${record == 1 ? 'dia' : 'dias'}'),
+          if (record > state.streak)
+            Note(
+              tr(
+                'Recorde: $record ${record == 1 ? 'dia' : 'dias'}',
+                'Best: $record ${record == 1 ? 'day' : 'days'}',
+              ),
+            ),
         ],
       );
     },
   );
 }
 
-const goalRule =
-    'Conta cada flashcard respondido, certo ou errado, e cada erro seu que você abrir numa '
-    'partida. Um só já salva a sequência; a meta é o que deixa o rei radiante.';
+String get goalRule => tr(
+  'Conta cada flashcard respondido, certo ou errado, e cada erro seu que você abrir numa '
+      'partida. Um só já salva a sequência; a meta é o que deixa o rei radiante.',
+  'Each flashcard you answer counts, right or wrong, and so does each error you open in a game. '
+      'One is enough to keep your streak; the goal is what makes the king beam.',
+);
 
 /// Os números que dá para escolher, com o atual marcado.
 class GoalChips extends StatelessWidget {
@@ -80,22 +90,30 @@ Future<void> offerKing(BuildContext context, Streak streak) async {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Leve o rei para a tela inicial',
+            Text(
+              tr('Leve o rei para a tela inicial', 'Put the king on your home screen'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            const Note('Ele avisa quando falta o treino do dia.'),
+            Note(
+              tr(
+                'Ele avisa quando falta o treino do dia.',
+                "He tells you when today's practice is missing.",
+              ),
+            ),
             const SizedBox(height: 12),
-            Image.asset('assets/widget.png', semanticLabel: 'Prévia do widget'),
+            Image.asset(
+              tr('assets/widget.png', 'assets/widget_en.png'),
+              semanticLabel: tr('Prévia do widget', 'Widget preview'),
+            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Adicionar widget'),
+              child: Text(tr('Adicionar widget', 'Add widget')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Agora não'),
+              child: Text(tr('Agora não', 'Not now')),
             ),
           ],
         ),

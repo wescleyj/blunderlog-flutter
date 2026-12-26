@@ -8,6 +8,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'l10n.dart';
 import 'outfits.dart';
 
 /// Metas que a pessoa pode escolher. Para manter a sequência basta um erro revisto no dia.
@@ -34,13 +35,18 @@ class KingState {
   String get subtitle => done >= goal
       ? days
       : streak > 0
-      ? '$days, $done de $goal hoje'
-      : '$done de $goal hoje';
+      ? '$days, $today'
+      : today;
 
-  String get days => streak == 1 ? '1 dia seguido' : '$streak dias seguidos';
+  String get today => tr('$done de $goal hoje', '$done of $goal today');
+
+  String get days => streak == 1
+      ? tr('1 dia seguido', '1 day in a row')
+      : tr('$streak dias seguidos', '$streak days in a row');
 }
 
-String dayKey(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+String dayKey(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
 // Pelo calendário, e não "menos 24 horas": o horário de verão não muda o dia.
 DateTime _day(DateTime d, [int delta = 0]) => DateTime(d.year, d.month, d.day + delta);
@@ -193,31 +199,41 @@ class Streak extends ChangeNotifier {
   KingState at(DateTime now, {int? best}) {
     final n = done(now), streak = count(now);
     KingState state(Mood mood, String title) => KingState(mood, streak, n, goal, title);
-    if (n >= goal) return state(Mood.radiant, 'Meta do dia concluída!');
+    if (n >= goal) return state(Mood.radiant, tr('Meta do dia concluída!', 'Daily goal done!'));
     if (n > 0) {
       final missing = goal - n;
       return state(
         Mood.content,
-        'Sequência salva. ${missing == 1 ? 'Falta 1' : 'Faltam $missing'}.',
+        tr(
+          'Sequência salva. ${missing == 1 ? 'Falta 1' : 'Faltam $missing'}.',
+          'Streak saved. $missing to go.',
+        ),
       );
     }
     if (streak == 0) {
       // Só o dia seguinte ao que faltou mostra o rei caído.
       if (!_met(_day(now, -1)) && _met(_day(now, -2))) {
-        return state(Mood.fallen, 'Caí. Uma revisão e eu levanto.');
+        return state(
+          Mood.fallen,
+          tr('Caí. Uma revisão e eu levanto.', "I fell. One review and I'm up."),
+        );
       }
       return state(
         Mood.waiting,
-        (best ?? record) > 0 ? 'Vamos começar de novo?' : 'Bora revisar hoje?',
+        (best ?? record) > 0
+            ? tr('Vamos começar de novo?', 'Shall we start again?')
+            : tr('Bora revisar hoje?', 'Review today?'),
       );
     }
     return switch (moodHours.where((h) => now.hour >= h).length) {
-      0 => state(Mood.waiting, 'Bora revisar hoje?'),
-      1 => state(Mood.impatient, 'Ainda estou esperando…'),
-      2 => state(Mood.annoyed, 'O dia está acabando, hein.'),
+      0 => state(Mood.waiting, tr('Bora revisar hoje?', 'Review today?')),
+      1 => state(Mood.impatient, tr('Ainda estou esperando…', 'Still waiting…')),
+      2 => state(Mood.annoyed, tr('O dia está acabando, hein.', 'The day is running out.')),
       _ => state(
         Mood.furious,
-        streak == 1 ? 'Salve sua sequência!' : 'Salve seus $streak dias!',
+        streak == 1
+            ? tr('Salve sua sequência!', 'Save your streak!')
+            : tr('Salve seus $streak dias!', 'Save your $streak days!'),
       ),
     };
   }
@@ -241,6 +257,11 @@ class Streak extends ChangeNotifier {
     'surprise': surpriseAt(t, seed),
     'title': state.title,
     'subtitle': state.subtitle,
+    // O widget estreito não monta texto: recebe pronto, no idioma do app.
+    'smallTitle': state.streak == 1
+        ? tr('1 dia', '1 day')
+        : tr('${state.streak} dias', '${state.streak} days'),
+    'smallSubtitle': state.done >= state.goal ? tr('meta feita', 'goal done') : state.today,
     'streak': state.streak,
     'done': state.done,
     'goal': state.goal,

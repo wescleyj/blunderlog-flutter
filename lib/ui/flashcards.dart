@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 
 import '../core/board.dart';
 import '../core/insights.dart' as core;
+import '../core/l10n.dart';
 import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
+import '../core/openings.dart';
 import '../core/training.dart';
 import 'king.dart';
 import 'streak.dart';
@@ -24,7 +26,9 @@ class TrainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(lessons[kind]?.title ?? phaseNames[phase] ?? 'Treino')),
+    appBar: AppBar(
+      title: Text(lessons[kind]?.title ?? phaseNames[phase] ?? tr('Treino', 'Practice')),
+    ),
     body: SafeArea(
       child: Flashcards(library, kind: kind, color: color, phase: phase),
     ),
@@ -88,7 +92,7 @@ class _FlashcardsState extends State<Flashcards> {
               Row(
                 children: [
                   IconButton(
-                    tooltip: 'Sair do treino',
+                    tooltip: tr('Sair do treino', 'Leave practice'),
                     onPressed: () => setState(() {
                       cards = null;
                       answered = false;
@@ -96,7 +100,12 @@ class _FlashcardsState extends State<Flashcards> {
                     icon: const Icon(Icons.close),
                   ),
                   Expanded(child: LinearProgressIndicator(value: index / running.length)),
-                  Note('  ${index + 1} de ${running.length}'),
+                  Note(
+                    tr(
+                      '  ${index + 1} de ${running.length}',
+                      '  ${index + 1} of ${running.length}',
+                    ),
+                  ),
                 ],
               ),
               Expanded(
@@ -133,34 +142,56 @@ class _FlashcardsState extends State<Flashcards> {
         StreakLine(widget.library.streak),
         const SizedBox(height: Gap.xl),
         if (running != null) ...[
-          Heading('Você acertou $hits de ${running.length}.'),
+          Heading(
+            tr('Você acertou $hits de ${running.length}.', 'You got $hits of ${running.length}.'),
+          ),
           if (session.cards.isNotEmpty)
-            FilledButton(onPressed: () => _start(), child: const Text('Continuar treinando')),
+            FilledButton(
+              onPressed: () => _start(),
+              child: Text(tr('Continuar treinando', 'Keep practicing')),
+            ),
         ] else if (session.cards.isNotEmpty) ...[
           Icon(Icons.style_outlined, size: 56, color: context.colors.brand),
           Text(
             session.cards.length == 1
-                ? '1 posição para revisar'
-                : '${session.cards.length} posições para revisar',
+                ? tr('1 posição para revisar', '1 position to review')
+                : tr(
+                    '${session.cards.length} posições para revisar',
+                    '${session.cards.length} positions to review',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
-          const Note('Posições das suas partidas. Jogue o lance que você faria.'),
+          Note(
+            tr(
+              'Posições das suas partidas. Jogue o lance que você faria.',
+              'Positions from your games. Play the move you would make.',
+            ),
+          ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () => _start(), child: const Text('Começar')),
+          FilledButton(onPressed: () => _start(), child: Text(tr('Começar', 'Start'))),
         ] else if (session.total == 0)
-          const Note(
-            'Não há posições para revisar aqui. Elas aparecem depois que suas partidas forem '
-            'analisadas.',
+          Note(
+            tr(
+              'Não há posições para revisar aqui. Elas aparecem depois que suas partidas forem '
+                  'analisadas.',
+              'No positions to review here. They show up after your games are analysed.',
+            ),
           )
         else
           Note(
             session.nextDue == null
-                ? 'Você está em dia.'
-                : 'Você está em dia. A próxima revisão é em ${when(session.nextDue!)}.',
+                ? tr('Você está em dia.', "You're all caught up.")
+                : tr(
+                    'Você está em dia. A próxima revisão é em ${when(session.nextDue!)}.',
+                    "You're all caught up. Next review: ${when(session.nextDue!)}.",
+                  ),
           ),
         if (session.cards.isEmpty && session.total > 0)
-          OutlinedButton(onPressed: () => _start(extra: true), child: const Text('Revisão extra')),
+          OutlinedButton(
+            onPressed: () => _start(extra: true),
+            child: Text(tr('Revisão extra', 'Extra review')),
+          ),
         const SizedBox(height: 24),
         KingPeek(
           mood: running == null
@@ -175,7 +206,7 @@ class _FlashcardsState extends State<Flashcards> {
 }
 
 /// O que dá para rever no mesmo tabuleiro depois de responder.
-typedef _View = ({String label, core.Step step});
+typedef _View = ({String label, core.Step step, bool best});
 
 /// Um cartão: o tabuleiro fica parado (arrastar uma peça não rola a tela) e só o que vem
 /// embaixo dele rola.
@@ -271,25 +302,36 @@ class _FlashcardState extends State<Flashcard> {
       setState(() {
         tried = null;
         checking = false;
-        error = 'Não consegui conferir o lance. Tente de novo.';
+        error = tr(
+          'Não consegui conferir o lance. Tente de novo.',
+          "Couldn't check the move. Try again.",
+        );
       });
     }
   }
 
   List<_View> _views(Answer a) {
     final real = {for (final s in core.steps(move)) s.key: s};
-    final better = [if (real['better'] != null) (label: 'O melhor', step: real['better']!)];
+    final better = [
+      if (real['better'] != null)
+        (label: tr('O melhor', 'The best'), step: real['better']!, best: true),
+    ];
     if (a.correct) {
       // A peça fica onde a pessoa pôs; o outro lance só aparece se ela pedir.
       if (a.isBest) return better;
       final from = tried!.from.name, to = landing(position, tried!).name;
       final mine = core.Step('played', position.playUnchecked(tried!).fen, from, to, '');
-      return [(label: 'Seu lance', step: mine), ...better];
+      return [(label: tr('Seu lance', 'Your move'), step: mine, best: false), ...better];
     }
     final mine = a.attempt == null ? real : {for (final s in core.steps(a.attempt!)) s.key: s};
     return [
-      (label: a.attempt == null ? 'Na partida' : 'Seu lance', step: mine['played']!),
-      if (mine['punished'] != null) (label: 'A resposta', step: mine['punished']!),
+      (
+        label: a.attempt == null ? tr('Na partida', 'In the game') : tr('Seu lance', 'Your move'),
+        step: mine['played']!,
+        best: false,
+      ),
+      if (mine['punished'] != null)
+        (label: tr('A resposta', 'The reply'), step: mine['punished']!, best: false),
       ...better,
     ];
   }
@@ -302,10 +344,11 @@ class _FlashcardState extends State<Flashcard> {
 
   String _headline(Answer a) {
     final best = describe(position, parseUci(position, move.bestLine.first)!);
-    if (a.isBest) return 'É o melhor lance: $best.';
-    if (a.correct) return 'Bom lance: ${describe(position, tried!)}.';
-    if (tried != null) return 'Você jogou ${describe(position, tried!)}.';
-    return 'O certo era $best.';
+    if (a.isBest) return tr('É o melhor lance: $best.', "That's the best move: $best.");
+    final mine = tried == null ? '' : describe(position, tried!);
+    if (a.correct) return tr('Bom lance: $mine.', 'Good move: $mine.');
+    if (tried != null) return tr('Você jogou $mine.', 'You played $mine.');
+    return tr('O certo era $best.', 'The right move was $best.');
   }
 
   @override
@@ -352,9 +395,9 @@ class _FlashcardState extends State<Flashcard> {
                   shapes: {
                     if (view.from != null)
                       Arrow(
-                        color:
-                            (result!.correct || views[shown].label == 'O melhor' ? arrowGood : bad)
-                                .withValues(alpha: 0.85),
+                        color: (result!.correct || views[shown].best ? arrowGood : bad).withValues(
+                          alpha: 0.85,
+                        ),
                         orig: Square.parse(view.from!)!,
                         dest: Square.parse(view.to!)!,
                       ),
@@ -363,13 +406,17 @@ class _FlashcardState extends State<Flashcard> {
         );
         final header = <Widget>[
           Text(
-            'Você joga de ${side == Side.white ? 'brancas' : 'pretas'}',
+            tr(
+              'Você joga de ${side == Side.white ? 'brancas' : 'pretas'}',
+              'You play ${side == Side.white ? 'White' : 'Black'}',
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           Text(
-            '${game.opening.isEmpty ? '' : '${game.opening}, '}lance ${move.moveNumber}',
+            '${game.opening.isEmpty ? '' : '${openingName(game.opening)}, '}'
+            '${tr('lance', 'move')} ${move.moveNumber}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: context.colors.muted),
@@ -382,21 +429,35 @@ class _FlashcardState extends State<Flashcard> {
               padding: const EdgeInsets.only(bottom: 12),
               children: [
                 if (item.state.relapse)
-                  const Note('Retrocedeu: você tinha corrigido esta e errou de novo.'),
+                  Note(
+                    tr(
+                      'Retrocedeu: você tinha corrigido esta e errou de novo.',
+                      'Relapsed: you had fixed this one and missed it again.',
+                    ),
+                  ),
                 if (result == null) ...[
-                  const Text('Qual é o seu lance? Arraste a peça ou toque nela.'),
-                  if (checking) const Note('Conferindo…'),
+                  Text(
+                    tr(
+                      'Qual é o seu lance? Arraste a peça ou toque nela.',
+                      "What's your move? Drag a piece or tap it.",
+                    ),
+                  ),
+                  if (checking) Note(tr('Conferindo…', 'Checking…')),
                   if (error.isNotEmpty) Note(error, color: context.colors.bad),
                   OutlinedButton(
                     onPressed: checking ? null : () => _send(null),
-                    child: const Text('Não sei, mostrar'),
+                    child: Text(tr('Não sei, mostrar', "I don't know, show me")),
                   ),
                 ] else ...[
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          result.correct ? '✓ Certo' : (tried == null ? 'Resposta' : '✗ Errado'),
+                          result.correct
+                              ? tr('✓ Certo', '✓ Correct')
+                              : (tried == null
+                                    ? tr('Resposta', 'Answer')
+                                    : tr('✗ Errado', '✗ Wrong')),
                           style: TextStyle(
                             color: result.correct ? context.colors.good : context.colors.bad,
                             fontSize: 20,
@@ -415,8 +476,10 @@ class _FlashcardState extends State<Flashcard> {
                       onPressed: () => setState(() => shown = 1 - shown),
                       child: Text(
                         shown == 1
-                            ? 'Voltar ao meu lance'
-                            : (result.equal ? 'Ver o outro lance' : 'Ver o melhor lance'),
+                            ? tr('Voltar ao meu lance', 'Back to my move')
+                            : (result.equal
+                                  ? tr('Ver o outro lance', 'See the other move')
+                                  : tr('Ver o melhor lance', 'See the best move')),
                       ),
                     ),
                   if (!result.correct && views.length > 1)
@@ -436,8 +499,12 @@ class _FlashcardState extends State<Flashcard> {
                     ),
                   if (view != null && !result.correct) Note(view.text),
                   Note(
-                    'Você já errou aqui ${item.errors == 1 ? '1 vez' : '${item.errors} vezes'}. '
-                    'Antes de jogar, pergunte: ${lessons[move.kind]!.question}',
+                    tr(
+                      'Você já errou aqui ${item.errors == 1 ? '1 vez' : '${item.errors} vezes'}. '
+                          'Antes de jogar, pergunte: ${lessons[move.kind]!.question}',
+                      "You've missed this ${item.errors == 1 ? '1 time' : '${item.errors} times'}. "
+                          'Before moving, ask: ${lessons[move.kind]!.question}',
+                    ),
                   ),
                 ],
               ],
@@ -449,7 +516,7 @@ class _FlashcardState extends State<Flashcard> {
               padding: const EdgeInsets.only(bottom: 8),
               child: FilledButton(
                 onPressed: () => widget.onDone(result.correct),
-                child: const Text('Próxima'),
+                child: Text(tr('Próxima', 'Next')),
               ),
             ),
         ];

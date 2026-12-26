@@ -7,6 +7,7 @@ import 'package:dartchess/dartchess.dart' show NormalMove, Side, Square;
 import 'package:flutter/material.dart';
 
 import '../core/board.dart';
+import '../core/l10n.dart';
 import '../core/lessons.dart';
 import '../core/streak.dart' show Streak;
 import 'king.dart';
@@ -55,7 +56,7 @@ class _TutorialState extends State<Tutorial> {
         title: FittedBox(
           fit: BoxFit.scaleDown,
           child: Semantics(
-            label: 'Passo ${step + 1} de $_steps',
+            label: tr('Passo ${step + 1} de $_steps', 'Step ${step + 1} of $_steps'),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -79,7 +80,7 @@ class _TutorialState extends State<Tutorial> {
             maxScaleFactor: 1.3,
             child: TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Pular tutorial'),
+              child: Text(tr('Pular tutorial', 'Skip tutorial')),
             ),
           ),
         ],
@@ -105,7 +106,7 @@ class _TutorialState extends State<Tutorial> {
               child: step == _steps - 1
                   ? FilledButton(
                       onPressed: () => Navigator.pop(context, goal),
-                      child: const Text('Começar'),
+                      child: Text(tr('Começar', 'Start')),
                     )
                   : Visibility(
                       visible: done,
@@ -114,7 +115,7 @@ class _TutorialState extends State<Tutorial> {
                       maintainState: true,
                       child: FilledButton(
                         onPressed: () => _go(step + 1),
-                        child: const Text('Próximo'),
+                        child: Text(tr('Próximo', 'Next')),
                       ),
                     ),
             ),
@@ -198,8 +199,14 @@ class _LessonStep extends StatelessWidget {
     return _Page(
       mood: done ? Mood.content : Mood.curious,
       speech: done
-          ? 'Isso! É por aqui que você aprende a não repetir.'
-          : 'Oi! Eu guardo os erros que você mais repete. Toque neste e depois em "Como evitar".',
+          ? tr(
+              'Isso! É por aqui que você aprende a não repetir.',
+              "That's it! This is how you learn not to repeat them.",
+            )
+          : tr(
+              'Oi! Eu guardo os erros que você mais repete. Toque neste e depois em "Como evitar".',
+              'Hi! I keep the mistakes you repeat most. Tap this one, then "How to avoid it".',
+            ),
       children: [
         Fold(
           title: lesson.title,
@@ -208,10 +215,13 @@ class _LessonStep extends StatelessWidget {
           children: [
             Text(lesson.what),
             const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onDone, child: const Text('Como evitar')),
+            FilledButton.tonal(
+              onPressed: onDone,
+              child: Text(tr('Como evitar', 'How to avoid it')),
+            ),
           ],
         ),
-        const Note('Exemplo. Os seus aparecem em Lições.'),
+        Note(tr('Exemplo. Os seus aparecem em Lições.', 'Example. Yours show up in Lessons.')),
       ],
     );
   }
@@ -236,10 +246,19 @@ class _TipStepState extends State<_TipStep> {
     return _Page(
       mood: widget.done ? Mood.radiant : (open ? Mood.curious : Mood.surprised),
       speech: widget.done
-          ? 'Achou! Sempre que esquecer, o "i" está aí.'
+          ? tr(
+              'Achou! Sempre que esquecer, o "i" está aí.',
+              'Found it! Whenever you forget, the "i" is there.',
+            )
           : open
-          ? 'A dica abre sozinha. Leu? Feche no X.'
-          : 'E para ver de novo? Toque no "i" verde lá em cima.',
+          ? tr(
+              'A dica abre sozinha. Leu? Feche no X.',
+              'The tip opens by itself. Read it? Close with X.',
+            )
+          : tr(
+              'E para ver de novo? Toque no "i" verde lá em cima.',
+              'Want to see it again? Tap the green "i" up there.',
+            ),
       children: [
         Card(
           child: Padding(
@@ -265,7 +284,7 @@ class _TipStepState extends State<_TipStep> {
                         ),
                       ),
                       child: IconButton(
-                        tooltip: 'Dicas',
+                        tooltip: tr('Dicas', 'Tips'),
                         icon: const Icon(Icons.info, color: tipGreen, size: 28),
                         onPressed: () {
                           if (open) return;
@@ -279,9 +298,9 @@ class _TipStepState extends State<_TipStep> {
                 if (open) ...[
                   Row(
                     children: [
-                      const Expanded(child: Heading('Faça assim')),
+                      Expanded(child: Heading(tr('Faça assim', 'Do this'))),
                       IconButton(
-                        tooltip: 'Fechar a dica',
+                        tooltip: tr('Fechar a dica', 'Close the tip'),
                         icon: const Icon(Icons.close),
                         onPressed: () => setState(() => open = false),
                       ),
@@ -375,10 +394,19 @@ class _BoardStepState extends State<_BoardStep> {
   Widget build(BuildContext context) => _Page(
     mood: widget.done ? Mood.radiant : (misses > 0 ? Mood.suspicious : Mood.curious),
     speech: widget.done
-        ? 'Boa! Nos Flashcards é assim, com posições das suas partidas.'
+        ? tr(
+            'Boa! Nos Flashcards é assim, com posições das suas partidas.',
+            "Nice! That's how Flashcards work, with positions from your games.",
+          )
         : misses > 0
-        ? 'Hum... a sua dama alcança a torre. Tente de novo.'
-        : 'Agora jogue: você é as brancas. Tem uma peça de graça aí.',
+        ? tr(
+            'Hum... a sua dama alcança a torre. Tente de novo.',
+            'Hmm... your queen can reach the rook. Try again.',
+          )
+        : tr(
+            'Agora jogue: você é as brancas. Tem uma peça de graça aí.',
+            "Your turn: you're White. There's a free piece there.",
+          ),
     children: [
       LayoutBuilder(
         builder: (context, box) {
@@ -399,12 +427,32 @@ class _BoardStepState extends State<_BoardStep> {
   );
 }
 
-const _tabs = [
-  (Icons.home_outlined, 'Lições', 'o que você mais erra, o mais urgente primeiro.'),
-  (Icons.style_outlined, 'Flashcards', 'treine nas posições das suas partidas.'),
-  (Icons.insights_outlined, 'Padrões', 'quando e onde você erra.'),
-  (Icons.bolt_outlined, 'Última', 'acabou de jogar? Veja aqui como foi.'),
-  (Icons.history, 'Partidas', 'todas, para abrir ou desconsiderar.'),
+List<(IconData, String, String)> get _tabs => [
+  (
+    Icons.home_outlined,
+    tr('Lições', 'Lessons'),
+    tr('o que você mais erra, o mais urgente primeiro.', 'what you miss most, most urgent first.'),
+  ),
+  (
+    Icons.style_outlined,
+    'Flashcards',
+    tr('treine nas posições das suas partidas.', 'practice on positions from your games.'),
+  ),
+  (
+    Icons.insights_outlined,
+    tr('Padrões', 'Patterns'),
+    tr('quando e onde você erra.', 'when and where you go wrong.'),
+  ),
+  (
+    Icons.bolt_outlined,
+    tr('Última', 'Latest'),
+    tr('acabou de jogar? Veja aqui como foi.', 'just played? See how it went.'),
+  ),
+  (
+    Icons.history,
+    tr('Partidas', 'Games'),
+    tr('todas, para abrir ou desconsiderar.', 'all of them, to open or ignore.'),
+  ),
 ];
 
 /// O menu de baixo, para experimentar sem sair do tutorial.
@@ -423,7 +471,7 @@ class _MenuStepState extends State<_MenuStep> {
   Widget build(BuildContext context) => _Page(
     mood: tab == null ? Mood.curious : Mood.content,
     speech: tab == null
-        ? 'Este é o menu. Toque nos botões para conhecer.'
+        ? tr('Este é o menu. Toque nos botões para conhecer.', 'This is the menu. Tap the buttons.')
         : '${_tabs[tab!].$2}: ${_tabs[tab!].$3}',
     children: [
       MediaQuery.withClampedTextScaling(
@@ -442,11 +490,18 @@ class _MenuStepState extends State<_MenuStep> {
         ),
       ),
       const SizedBox(height: 16),
-      const Row(
+      Row(
         children: [
-          Icon(Icons.settings_outlined, color: muted),
-          SizedBox(width: 8),
-          Expanded(child: Note('Lá no alto: conta, meta e este tutorial de novo.')),
+          const Icon(Icons.settings_outlined, color: muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Note(
+              tr(
+                'Lá no alto: conta, meta e este tutorial de novo.',
+                'At the top: accounts, goal, language and this tutorial again.',
+              ),
+            ),
+          ),
         ],
       ),
     ],
@@ -461,10 +516,13 @@ class _GoalStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Page(
     mood: goal >= 10 ? Mood.radiant : Mood.content,
-    speech: 'Por último: quantos erros você quer rever por dia?',
+    speech: tr(
+      'Por último: quantos erros você quer rever por dia?',
+      'Last one: how many errors do you want to review each day?',
+    ),
     children: [
       GoalChips(value: goal, onChanged: onChanged),
-      const Note(goalRule),
+      Note(goalRule),
     ],
   );
 }

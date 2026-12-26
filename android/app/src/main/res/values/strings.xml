@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="king_name">O rei</string>
-    <string name="king_description">O rei mostra se o treino de hoje já foi feito.</string>
+    <string name="king_name">The king</string>
+    <string name="king_description">The king shows whether today\'s practice is done.</string>
+    <string name="king_fallback">Review today?</string>
 </resources>

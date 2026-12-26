@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'l10n.dart';
 import 'models.dart';
 import 'openings.dart';
 import 'pgn.dart';
@@ -50,24 +51,46 @@ class ChessCom {
             .get(Uri.parse(url), headers: {'User-Agent': _userAgent})
             .timeout(const Duration(seconds: 30));
       } catch (_) {
-        throw ChessComError('Não consegui falar com o Chess.com. Tente de novo.');
+        throw ChessComError(
+          tr(
+            'Não consegui falar com o Chess.com. Tente de novo.',
+            "Couldn't reach Chess.com. Try again.",
+          ),
+        );
       }
       if (response.statusCode == 404)
-        throw ChessComError('O Chess.com não encontrou esse usuário.');
+        throw ChessComError(
+          tr('O Chess.com não encontrou esse usuário.', "Chess.com couldn't find that user."),
+        );
       if (response.statusCode == 429) {
         await Future<void>.delayed(wait * (attempt + 1));
         continue;
       }
       if (response.statusCode >= 400) {
-        throw ChessComError('O Chess.com respondeu com erro ${response.statusCode}.');
+        throw ChessComError(
+          tr(
+            'O Chess.com respondeu com erro ${response.statusCode}.',
+            'Chess.com returned error ${response.statusCode}.',
+          ),
+        );
       }
       try {
         return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       } catch (_) {
-        throw ChessComError('O Chess.com respondeu algo que não entendi.');
+        throw ChessComError(
+          tr(
+            'O Chess.com respondeu algo que não entendi.',
+            "Chess.com sent a reply I couldn't read.",
+          ),
+        );
       }
     }
-    throw ChessComError('O Chess.com limitou as requisições. Tente de novo em alguns minutos.');
+    throw ChessComError(
+      tr(
+        'O Chess.com limitou as requisições. Tente de novo em alguns minutos.',
+        "Chess.com is rate limiting. Try again in a few minutes.",
+      ),
+    );
   }
 
   /// Da mais recente para a mais antiga, até [limit] partidas. Para no primeiro mês anterior

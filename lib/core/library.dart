@@ -14,6 +14,7 @@ import 'analyzer.dart';
 import 'chesscom.dart';
 import 'engine.dart';
 import 'insights.dart';
+import 'l10n.dart';
 import 'lichess.dart';
 import 'models.dart';
 import 'streak.dart';
@@ -157,6 +158,14 @@ class Library extends ChangeNotifier {
     await _saveAccount();
   }
 
+  Future<void> setEnglish(bool on) async {
+    english = on;
+    // Os avisos guardados estão no outro idioma.
+    syncError = engineError = '';
+    _changed();
+    await _saveAccount();
+  }
+
   Future<void> setContrast(bool on) async {
     contrast = on;
     notifyListeners();
@@ -200,6 +209,8 @@ class Library extends ChangeNotifier {
       if (lichessPattern.hasMatch(other)) lichess = other;
       economy = account['economy'] == true;
       contrast = account['contrast'] == true;
+      // Quem já usava o app antes de haver inglês continua em português.
+      english = account['language'] == 'en';
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
       // Até a 1.3.0 a janela era de cada conta.
       final saved = account['window'] ?? (account['windows'] as Map?)?[username];
@@ -286,6 +297,7 @@ class Library extends ChangeNotifier {
     'window': window,
     'economy': economy,
     'contrast': contrast,
+    'language': english ? 'en' : 'pt',
   });
 
   /// Importa as contas ligadas. Um nome nulo mantém o que há; vazio desliga aquele site. Um nome
@@ -296,10 +308,14 @@ class Library extends ChangeNotifier {
     final other = (lichessName ?? lichess).trim().toLowerCase();
     final invalid = [
       if (chess.isNotEmpty && !usernamePattern.hasMatch(chess))
-        'Informe um usuário válido do Chess.com.',
+        tr('Informe um usuário válido do Chess.com.', 'Enter a valid Chess.com username.'),
       if (other.isNotEmpty && !lichessPattern.hasMatch(other))
-        'Informe um usuário válido do Lichess.',
-      if (chess.isEmpty && other.isEmpty) 'Informe um usuário do Chess.com ou do Lichess.',
+        tr('Informe um usuário válido do Lichess.', 'Enter a valid Lichess username.'),
+      if (chess.isEmpty && other.isEmpty)
+        tr(
+          'Informe um usuário do Chess.com ou do Lichess.',
+          'Enter a Chess.com or Lichess username.',
+        ),
     ];
     if (invalid.isNotEmpty) {
       syncError = invalid.join('\n');
@@ -370,7 +386,7 @@ class Library extends ChangeNotifier {
       if (fetched.isNotEmpty || changed) await _saveAccount();
     } catch (error) {
       debugPrint('importação: $error');
-      syncError = 'A importação falhou.';
+      syncError = tr('A importação falhou.', 'The import failed.');
     }
     importing = false;
     _changed();
@@ -433,7 +449,10 @@ class Library extends ChangeNotifier {
       }
     } catch (error) {
       debugPrint('análise: $error');
-      engineError = 'O Stockfish parou. Toque em Atualizar para tentar de novo.';
+      engineError = tr(
+        'O Stockfish parou. Toque em Atualizar para tentar de novo.',
+        'Stockfish stopped. Tap Refresh to try again.',
+      );
       for (final item in _asked) {
         item.done.completeError(EngineError(engineError));
       }

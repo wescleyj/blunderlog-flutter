@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:dartchess/dartchess.dart';
 
 import 'board.dart';
+import 'l10n.dart';
 
 /// Teto por posição: um motor travado não pode prender a fila para sempre.
 const maxMilliseconds = 20000;
@@ -100,7 +101,7 @@ class Engine {
     await done.timeout(
       const Duration(seconds: 15),
       onTimeout: () {
-        throw EngineError('O Stockfish não respondeu.');
+        throw EngineError(tr('O Stockfish não respondeu.', "Stockfish did not answer."));
       },
     );
   }
@@ -121,11 +122,14 @@ class Engine {
       _channel.send(go);
       await done.future.timeout(const Duration(milliseconds: maxMilliseconds + 10000));
     } on TimeoutException {
-      throw EngineError('O Stockfish demorou demais.');
+      throw EngineError(tr('O Stockfish demorou demais.', "Stockfish took too long."));
     } finally {
       await subscription.cancel();
     }
-    if (found.isEmpty) throw EngineError('O Stockfish não avaliou a posição.');
+    if (found.isEmpty)
+      throw EngineError(
+        tr('O Stockfish não avaliou a posição.', "Stockfish couldn't evaluate the position."),
+      );
     return [for (final key in found.keys.toList()..sort()) found[key]!];
   }
 }

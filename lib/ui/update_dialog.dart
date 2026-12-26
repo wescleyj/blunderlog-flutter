@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../core/l10n.dart';
 import '../core/update.dart';
 import 'king.dart';
 import 'theme.dart';
@@ -34,7 +35,11 @@ Future<void> offerUpdate(BuildContext context, Release release, File skipped) as
         children: [
           const KingFace(Mood.radiant, height: 56),
           const SizedBox(width: 12),
-          Expanded(child: Text('Versão ${release.version} disponível')),
+          Expanded(
+            child: Text(
+              tr('Versão ${release.version} disponível', 'Version ${release.version} is available'),
+            ),
+          ),
         ],
       ),
       content: Column(
@@ -42,16 +47,19 @@ Future<void> offerUpdate(BuildContext context, Release release, File skipped) as
         children: [
           for (final line in release.notes) Text('• $line'),
           const SizedBox(height: Gap.m),
-          const Note(installHint),
+          Note(installHint),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Depois')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(tr('Depois', 'Later')),
+        ),
         // Na linha dos botões, só a largura do texto.
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Atualizar'),
+          child: Text(tr('Atualizar', 'Update')),
         ),
       ],
     ),

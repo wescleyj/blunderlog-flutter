@@ -112,7 +112,9 @@ class KingWidget : AppWidgetProvider() {
                     "egg_$surprise", "drawable", context.packageName,
                 ),
             )
-            val title = state?.optString("title")?.ifEmpty { null } ?: "Bora revisar?"
+            // Os textos vêm prontos do app, no idioma escolhido lá; os daqui só valem sem eles.
+            val title = state?.optString("title")?.ifEmpty { null }
+                ?: context.getString(R.string.king_fallback)
             views.setContentDescription(R.id.king, title)
             val streak = state?.optInt("streak") ?: 0
             val done = state?.optInt("done") ?: 0
@@ -120,11 +122,16 @@ class KingWidget : AppWidgetProvider() {
             // Três traços como fração da meta; com alguma revisão, pelo menos um.
             val filled = if (done <= 0) 0 else (done * 3 / goal).coerceIn(1, 3)
             if (small) {
-                views.setTextViewText(R.id.title, if (streak == 1) "1 dia" else "$streak dias")
-                views.setTextViewText(R.id.subtitle, if (done >= goal) "meta feita" else "$done de $goal hoje")
+                views.setTextViewText(
+                    R.id.title, state?.optString("smallTitle")?.ifEmpty { null } ?: "$streak",
+                )
+                views.setTextViewText(
+                    R.id.subtitle,
+                    state?.optString("smallSubtitle")?.ifEmpty { null } ?: "$done/$goal",
+                )
             } else {
                 views.setTextViewText(R.id.title, title)
-                views.setTextViewText(R.id.subtitle, state?.optString("subtitle")?.ifEmpty { null } ?: "0 de 3 hoje")
+                views.setTextViewText(R.id.subtitle, state?.optString("subtitle")?.ifEmpty { null } ?: "$done/$goal")
                 val question = state?.optString("question").orEmpty()
                 views.setTextViewText(R.id.question, question)
                 views.setViewVisibility(

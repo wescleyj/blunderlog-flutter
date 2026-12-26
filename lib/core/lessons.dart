@@ -1,6 +1,8 @@
 /// O que cada tipo de erro é, o que não fazer e o que fazer no lugar.
 library;
 
+import 'l10n.dart';
+
 class Lesson {
   const Lesson(this.kind, this.title, this.what, this.avoid, this.todo, this.question);
   final String kind, title, what, avoid;
@@ -8,7 +10,7 @@ class Lesson {
   final String question; // a pergunta curta para fazer durante a partida
 }
 
-const _lessons = [
+const _pt = [
   Lesson(
     'hung_piece',
     'Peça pendurada',
@@ -179,4 +181,179 @@ const _lessons = [
   ),
 ];
 
-final Map<String, Lesson> lessons = {for (final l in _lessons) l.kind: l};
+const _en = [
+  Lesson(
+    'hung_piece',
+    'Hanging piece',
+    'You leave a piece where your opponent can take it for free, or with something worth less.',
+    'Don\'t let go of the piece before checking who attacks the square it lands on and what you left undefended behind.',
+    [
+      'Pick your move, but don\'t play it yet.',
+      'Look at the landing square: who attacks it and who defends it?',
+      'Look at what the piece was defending. Is anything loose now?',
+    ],
+    'If I play this, what can they take?',
+  ),
+  Lesson(
+    'ignored_threat',
+    'Ignored threat',
+    'Your opponent was already attacking one of your pieces and you played something else.',
+    'Don\'t carry on with your plan before seeing what their last move started attacking.',
+    [
+      'After each of their moves, ask what they threaten to take.',
+      'If a piece is attacked, defend it, move it or win something bigger.',
+      'Only then go back to your plan.',
+    ],
+    'What did their last move threaten?',
+  ),
+  Lesson(
+    'lost_pawn',
+    'Pawn given away',
+    'You let a pawn fall and get nothing back.',
+    'Don\'t treat pawns as spares: count attackers and defenders before pushing or leaving one.',
+    [
+      'See which of your pawns they can attack after your move.',
+      'Check that each one has as many defenders as attackers.',
+      'If not, defend it first or pick another move.',
+    ],
+    'Is any pawn of mine left undefended?',
+  ),
+  Lesson(
+    'missed_pawn',
+    'Free pawn missed',
+    'Your opponent leaves a pawn poorly defended and you play something else.',
+    'Don\'t walk past a loose pawn to make a developing or waiting move.',
+    [
+      'Look at all your captures, pawn captures too.',
+      'Count the trades: who has the last piece on the square?',
+      'If the capture is safe, it usually comes before the plan.',
+    ],
+    'Is there a free pawn I can take?',
+  ),
+  Lesson(
+    'allowed_fork',
+    'Forked',
+    'One enemy piece attacks two of yours at once, and you can only save one.',
+    'Don\'t leave two pieces, or your king and a piece, within reach of the same knight jump or queen move.',
+    [
+      'Find their knights and queen before you move.',
+      'See which squares they can reach with check or hitting something undefended.',
+      'Defend one of the pieces or control that square before they get there.',
+    ],
+    'Is there a square from which they hit two things?',
+  ),
+  Lesson(
+    'allowed_tactic',
+    'Fell for a tactic',
+    'Nothing falls right away, but your opponent has a sequence that wins material.',
+    'Don\'t trust only the first move of the reply. The danger usually comes on the second or third.',
+    [
+      'List the checks they have after your move.',
+      'List their captures, even the ones that look bad.',
+      'Follow each one until the position calms down. If you lose material, pick another move.',
+    ],
+    'What checks and captures do they have now?',
+  ),
+  Lesson(
+    'missed_capture',
+    'Free material missed',
+    'Your opponent leaves a piece unprotected and you play something else.',
+    'Don\'t carry on with your plan without checking what their last move left loose.',
+    [
+      'After each of their moves, ask what stopped being defended.',
+      'Check all your possible captures, one by one.',
+      'If the capture is safe, it comes before the plan.',
+    ],
+    'What did their last move leave undefended?',
+  ),
+  Lesson(
+    'missed_tactic',
+    'Missed tactic',
+    'You had a sequence that won material and chose a quiet move.',
+    'Don\'t play the natural move when there are loose pieces or an exposed king on the other side.',
+    [
+      'Look for signs: undefended piece, exposed king, pieces on the same line.',
+      'If you find one, try your checks and captures first.',
+      'Calculate the sequence to the end before you start it.',
+    ],
+    'Do I have a check or capture that forces a reply?',
+  ),
+  Lesson(
+    'allowed_mate',
+    'Mate allowed',
+    'Your move opens a forced mate against your king.',
+    'Don\'t attack on the other side while your king has few escape squares and enemy pieces nearby.',
+    [
+      'Count how many escape squares your king has.',
+      'Check all their checks, even the ones that give up a piece.',
+      'When in doubt, make an escape square or trade off the attacker.',
+    ],
+    'What checks do they have, and where does my king go?',
+  ),
+  Lesson(
+    'missed_mate',
+    'Missed mate',
+    'You had a forced mate and let your opponent off the hook.',
+    'Don\'t grab material by reflex when the enemy king has no squares.',
+    [
+      'When their king has few squares, stop and look for mate.',
+      'Try all your checks, starting with the ones that take away the most squares.',
+      'Only then think about winning material.',
+    ],
+    'Where can their king run if I check?',
+  ),
+  Lesson(
+    'king_safety',
+    'King weakened',
+    'Your move opens the way for your opponent to attack your king.',
+    'Don\'t move the pawns in front of your king or pull away its defenders without a concrete reason.',
+    [
+      'Before pushing the pawn, see which squares it stops protecting.',
+      'Count their pieces aimed at your king.',
+      'If there is no real threat, improve a piece instead.',
+    ],
+    'What new checks do they get against my king?',
+  ),
+  Lesson(
+    'opening_principles',
+    'Poor opening play',
+    'You lose your edge in the first moves without losing material: time, center or development.',
+    'Don\'t move the same piece twice or bring the queen out early without gaining something.',
+    [
+      'Take or contest the center with pawns.',
+      'Bring knights and bishops out before the queen.',
+      'Castle before starting an attack.',
+    ],
+    'Does this move bring a new piece into the game?',
+  ),
+  Lesson(
+    'endgame_technique',
+    'Endgame slip',
+    'With few pieces on the board, one sloppy move changes the result.',
+    'Don\'t play the endgame on autopilot or leave your king sitting on the back rank.',
+    [
+      'Bring your king to the center or close to the pawns.',
+      'Try to create a passed pawn, or stop theirs.',
+      'Before each pawn move, count the race to promotion.',
+    ],
+    'Is my king helping?',
+  ),
+  Lesson(
+    'positional',
+    'Aimless move',
+    'Nothing is captured, but your position gets worse: a piece turns passive or your opponent gains space.',
+    'Don\'t make a move just to pass the turn when you don\'t know what to do.',
+    [
+      'Find your least active piece.',
+      'Find a better square for it and the way there.',
+      'Before moving, ask what your opponent wants to do.',
+    ],
+    'Which is my worst piece?',
+  ),
+];
+
+final _byKindPt = {for (final l in _pt) l.kind: l};
+final _byKindEn = {for (final l in _en) l.kind: l};
+
+/// A lição de cada tipo de erro, no idioma do app.
+Map<String, Lesson> get lessons => english ? _byKindEn : _byKindPt;

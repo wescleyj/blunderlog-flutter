@@ -7,6 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'core/king_widget.dart';
 import 'core/insights.dart';
+import 'core/l10n.dart';
 import 'core/lessons.dart';
 import 'core/library.dart';
 import 'core/maia.dart';
@@ -93,12 +94,14 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
 
   // A análise avisa a cada lance: o app inteiro só é refeito quando o tema muda.
   late bool _contrast = widget.library.contrast;
+  bool _english = english;
 
   /// Atualiza a pergunta do ponto fraco e, na primeira vez, abre o tutorial.
   Future<void> _changed() async {
     final library = widget.library;
     if (!mounted) return;
     if (library.contrast != _contrast) setState(() => _contrast = library.contrast);
+    if (english != _english) _translate();
     if (!library.linked) return;
     if (!identical(_insights, library.insights)) {
       _insights = library.insights;
@@ -115,6 +118,20 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     _welcome = _tutorial(context, seen);
   }
 
+  /// Troca de idioma: refaz todas as telas abertas, inclusive o que é `const`, sem perder onde
+  /// a pessoa está. A pergunta e os textos do widget saem de novo.
+  void _translate() {
+    _english = english;
+    _insights = null;
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+    publishKing(widget.library.streak);
+  }
+
   Future<void> _tutorial(BuildContext context, File seen) async {
     final streak = widget.library.streak;
     final goal = await showTutorial(context, streak);
@@ -126,9 +143,16 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     if (goal != null) return streak.setGoal(goal);
     if (streak.goalChosen || !context.mounted) return;
     // Quem pulou fica com a meta padrão, sem outra pergunta.
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Meta: ${streak.goal} por dia. Mude em Configurações.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(
+            'Meta: ${streak.goal} por dia. Mude em Configurações.',
+            'Goal: ${streak.goal} a day. Change it in Settings.',
+          ),
+        ),
+      ),
+    );
     await streak.setGoal(streak.goal);
   }
 
@@ -190,17 +214,23 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
           child: Scaffold(
             appBar: AppBar(
               title: Text(
-                const ['Lições', 'Flashcards', 'Padrões', 'Última partida', 'Partidas'][tab],
+                [
+                  tr('Lições', 'Lessons'),
+                  'Flashcards',
+                  tr('Padrões', 'Patterns'),
+                  tr('Última partida', 'Latest game'),
+                  tr('Partidas', 'Games'),
+                ][tab],
               ),
               actions: [
                 IconButton(
-                  tooltip: 'Atualizar',
+                  tooltip: tr('Atualizar', 'Refresh'),
                   onPressed: library.importing ? null : library.sync,
                   icon: const Icon(Icons.refresh),
                 ),
                 Builder(
                   builder: (context) => IconButton(
-                    tooltip: 'Configurações',
+                    tooltip: tr('Configurações', 'Settings'),
                     onPressed: () => Navigator.of(context).push(route(SettingsScreen(library))),
                     icon: const Icon(Icons.settings_outlined),
                   ),
@@ -210,8 +240,8 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
             body: SafeArea(
               child: switch (tab) {
                 0 => Home(library),
-                // Trocar de conta encerra o treino da conta anterior.
-                1 => Flashcards(library, key: ValueKey(library.profile)),
+                // Trocar de conta (ou de idioma) encerra o treino que estava aberto.
+                1 => Flashcards(library, key: ValueKey('${library.profile}|$english')),
                 2 => Patterns(library),
                 3 => switch (library.games.firstOrNull) {
                   null => Center(
@@ -222,7 +252,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
                           library.syncError.isEmpty ? Mood.waiting : Mood.impatient,
                           height: 96,
                         ),
-                        const Text('Nenhuma partida ainda.'),
+                        Text(tr('Nenhuma partida ainda.', 'No games yet.')),
                       ],
                     ),
                   ),
@@ -237,12 +267,27 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
               child: NavigationBar(
                 selectedIndex: tab,
                 onDestinationSelected: (i) => setState(() => tab = i),
-                destinations: const [
-                  NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lições'),
-                  NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Flashcards'),
-                  NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Padrões'),
-                  NavigationDestination(icon: Icon(Icons.bolt_outlined), label: 'Última'),
-                  NavigationDestination(icon: Icon(Icons.history), label: 'Partidas'),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    label: tr('Lições', 'Lessons'),
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.style_outlined),
+                    label: 'Flashcards',
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.insights_outlined),
+                    label: tr('Padrões', 'Patterns'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.bolt_outlined),
+                    label: tr('Última', 'Latest'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.history),
+                    label: tr('Partidas', 'Games'),
+                  ),
                 ],
               ),
             ),
