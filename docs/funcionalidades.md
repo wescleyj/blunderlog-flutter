@@ -75,9 +75,10 @@ Stockfish confere: está certo se perder menos de 5 pontos de chance de vitória
 primeiro lance do motor. Se o seu lance for bom, a explicação é sobre ele e o melhor só aparece se
 você pedir. Se for errado, mostra o porquê. A revisão é espaçada (algoritmo FSRS, o do Anki).
 
-**Padrões.** Respostas curtas sobre como você joga: em que fase erra mais, que peça pendura, se a
-pressa ou o relógio pesam, em quais aberturas perde vantagem, brancas ou pretas, se deixa escapar
-partidas ganhas, como costuma perder e se está melhorando. Toque para ver os números.
+**Padrões.** No alto, o que mais custa hoje (o mesmo primeiro lugar das Lições), com "Treinar". Abaixo,
+um bloco para cada coisa que vai mal (fase, peça pendurada, pressa, relógio, aberturas, brancas ou
+pretas, partidas ganhas que escaparam, como você perde) e a evolução por mês. O que vai bem, ou ainda
+não tem partidas suficientes, fica numa linha no fim. Toque em qualquer um para ver os números.
 
 **Última.** A partida mais recente, em um gráfico da sua chance de vencer. As linhas tracejadas
 separam abertura, meio-jogo e final. Os pontos marcam as maiores viradas (no máximo cinco): círculo
