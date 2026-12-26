@@ -83,10 +83,19 @@ class Game {
     opening: j['opening'],
     playedAt: DateTime.parse(j['playedAt']),
     status: GameStatus.values.byName(j['status']),
-    deep: j['deep'],
+    // Até a regra 3 a linha do melhor lance podia vir cortada, e o rótulo saía errado.
+    // Nas partidas recentes, a análise funda refaz.
+    deep: j['deep'] == true && !(j['moves'] as List).any(_cutShort),
     ignored: j['ignored'] == true,
     moves: [for (final m in j['moves']) Move.fromJson(m)],
   );
+
+  static bool _cutShort(Object? m) =>
+      m is Map &&
+      ((m['rules'] as int?) ?? 0) < 4 &&
+      (m['severity'] == 'mistake' || m['severity'] == 'blunder') &&
+      m['mateBefore'] == null &&
+      ((m['bestLine'] as List?)?.length ?? 0) < 3;
 }
 
 /// Um lance do jogador, avaliado pelo Stockfish. Lances do adversário não entram.

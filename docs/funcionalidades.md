@@ -94,8 +94,9 @@ histórico. Relógio e Pressa olham o ritmo que você mais joga e dizem quanto t
 perde, quanto você usa e quanto pensou antes dos erros graves.
 
 **Última.** A partida mais recente, em um gráfico da sua chance de vencer. As linhas tracejadas
-separam abertura, meio-jogo e final. Os pontos marcam as maiores viradas (no máximo cinco): círculo
-vermelho para erro seu, losango amarelo para erro do oponente, com a informação se você aproveitou.
+separam abertura, meio-jogo e final. Todos os seus erros ganham um
+círculo vermelho; os maiores erros do oponente completam até cinco pontos, em losango amarelo, com a
+informação se você aproveitou.
 Toque num ponto, ou em qualquer lugar da curva, e o tabuleiro vai àquele lance; nos seus erros dá
 para ver a posição, o seu lance, o castigo e o que era melhor. Abre na sua pior virada. A mesma
 tela aparece ao abrir uma partida em **Partidas**. No alto, ao lado do nome do adversário, um botão

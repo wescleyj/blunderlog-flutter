@@ -16,6 +16,7 @@ import 'engine.dart' show material;
 const inaccuracy = 5.0, mistake = 10.0, blunder = 15.0;
 const stillWinning = 85.0; // acima disso, a queda não vira lição
 const materialGain = 2; // ao menos uma peça menor ou a qualidade
+const delayedGain = 4; // ganho que vale olhar mais longe: a dama por uma torre
 const mateHorizon = 5;
 const linePlies = 5; // até três lances seus: o que dá para calcular na partida
 const rawPlies = 8; // guardados para classificar: uma dama presa só cai depois de várias trocas
@@ -100,7 +101,11 @@ Kind kind(
         'square': better.to.name,
       });
     }
-    if (lineGain(pos, best, me) >= materialGain) return _kind('missed_tactic');
+    // Um xeque no meio da troca empurra a colheita para além de três lances seus.
+    if (lineGain(pos, best, me) >= materialGain ||
+        lineGain(pos, best, me, rawPlies) >= delayedGain) {
+      return _kind('missed_tactic');
+    }
   }
 
   // Um peão a menos: a resposta leva um peão seu e a linha não o devolve.

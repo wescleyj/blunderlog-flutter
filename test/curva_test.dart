@@ -60,10 +60,23 @@ void main() {
     expect(timeline.chance, [50, 50, 80, 40, 40, 40, 70, 70]);
   });
 
-  test('partida que sobe e desce: só as cinco viradas mais decisivas', () {
+  test('todos os seus erros aparecem, mesmo passando de cinco', () {
     final timeline = Timeline.of(
-      game([for (var i = 0; i < 20; i++) at(i * 2, 80, 20.0 + i, severity: 'blunder')]),
+      game([for (var i = 0; i < 8; i++) at(i * 2, 80, 20.0 + i, severity: 'blunder')]),
     )!;
+    expect(timeline.swings.where((s) => s.mine).length, 8);
+    expect(timeline.swings.every((s) => s.mine), isTrue);
+  });
+
+  test('erros do oponente, mesmo maiores, só ocupam o que sobrar', () {
+    final timeline = Timeline.of(
+      game([
+        // O oponente erra feio antes de cada lance seu; você erra pouco nos quatro primeiros.
+        for (var i = 0; i < 8; i++)
+          at(i * 2, 90, i < 4 ? 75 : 10, severity: i < 4 ? 'mistake' : ''),
+      ]),
+    )!;
+    expect(timeline.swings.where((s) => s.mine).length, 4);
     expect(timeline.swings.length, maxSwings);
   });
 

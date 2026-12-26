@@ -1,6 +1,8 @@
 /// A partida como curva: a chance de vencer lance a lance e as maiores viradas.
 library;
 
+import 'dart:math';
+
 import 'classify.dart';
 import 'models.dart';
 import 'pgn.dart';
@@ -21,7 +23,7 @@ class Timeline {
 
   /// `chance[i]` é a sua chance depois de `i` meios-lances.
   final List<double> chance;
-  final List<Swing> swings; // só as mais decisivas, em ordem de jogo
+  final List<Swing> swings; // seus erros e os maiores do oponente, em ordem de jogo
   final Map<String, int> phases; // onde o meio-jogo e o final começam
   final List<PlayedMove> moves;
 
@@ -54,8 +56,11 @@ class Timeline {
         }
       }
     }
-    found.sort((a, b) => b.size.compareTo(a.size));
-    final swings = found.take(maxSwings).toList()..sort((a, b) => a.ply.compareTo(b.ply));
+    // Todos os seus erros aparecem; os do oponente só completam o que sobrar.
+    final theirs = found.where((s) => !s.mine).toList()..sort((a, b) => b.size.compareTo(a.size));
+    final mine = found.where((s) => s.mine).toList();
+    final swings = [...mine, ...theirs.take(max(0, maxSwings - mine.length))]
+      ..sort((a, b) => a.ply.compareTo(b.ply));
 
     final phases = <String, int>{};
     for (final move in game.moves) {
