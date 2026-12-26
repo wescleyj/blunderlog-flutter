@@ -10,8 +10,8 @@ para prever o lance que alguém faria.
   melhor), ensina o que uma pessoa mais provavelmente faria.
 - **Não faz:** não diz se um lance é erro (isso é só do Stockfish), não joga contra você e nunca
   recomenda um lance que o Stockfish reprovou.
-- Vale para as partidas analisadas a partir desta versão; as já analisadas ficam como estavam.
-- O "1100" é o menor nível que o projeto publica, na escala de rating do Lichess.
+- Vale para as partidas analisadas a partir da versão 1.4.0; as analisadas antes ficam como estavam.
+- O "1100" é o menor nível entre os modelos Maia-1, na escala de rating do Lichess.
 
 ## Por que entrou
 
@@ -31,4 +31,4 @@ extra. Ela só é carregada quando a primeira análise precisa, para o app abrir
 [CSSLab/maia-chess](https://github.com/CSSLab/maia-chess) (versão 1.0), sem alteração, sob
 [GPL-3.0](https://github.com/CSSLab/maia-chess/blob/master/LICENSE), a mesma licença do app.
 Autores: McIlroy-Young, Sen, Kleinberg e Anderson, *Aligning Superhuman AI with Human
-Behavior: The Maia Chess Engine* (KDD 2020).
+Behavior: Chess as a Model System* ([KDD 2020](https://arxiv.org/abs/2006.01855)).
