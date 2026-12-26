@@ -43,7 +43,10 @@ enfraquecido, abertura mal conduzida, final mal conduzido e lance sem plano (est
 na partida, mas não entra nos pontos fracos).
 
 O lance ensinado no lugar do seu é sempre um que o Stockfish aprova. Quando há mais de um, a rede
-[Maia](maia.md) escolhe o que uma pessoa mais provavelmente faria. Ela não decide o que é erro.
+[Maia](maia.md) escolhe o que uma pessoa do nível escolhido mais provavelmente faria. Ela não
+decide o que é erro. O app vem com o nível 1100; quando o seu rating chega a um nível acima, ele
+pergunta se você quer baixar essa rede (1,3 MB), e em **Configurações** dá para escolher de 1100
+a 1900.
 
 ## O que pesa mais
 
