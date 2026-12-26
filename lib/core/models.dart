@@ -20,6 +20,7 @@ class Game {
     required this.playedAt,
     this.status = GameStatus.pending,
     this.deep = false,
+    this.ignored = false,
     List<Move>? moves,
   }) : moves = moves ?? [];
 
@@ -38,6 +39,9 @@ class Game {
 
   /// Já passou pela segunda análise, mais funda (só as partidas mais recentes).
   bool deep;
+
+  /// A pessoa mandou desconsiderar: fica na lista, fora das lições e dos cartões.
+  bool ignored;
   List<Move> moves;
 
   int count(String severity) => moves.where((m) => m.severity == severity).length;
@@ -56,6 +60,7 @@ class Game {
     'playedAt': playedAt.toIso8601String(),
     'status': status.name,
     'deep': deep,
+    'ignored': ignored,
     'moves': [for (final m in moves) m.toJson()],
   };
 
@@ -73,6 +78,7 @@ class Game {
     playedAt: DateTime.parse(j['playedAt']),
     status: GameStatus.values.byName(j['status']),
     deep: j['deep'],
+    ignored: j['ignored'] == true,
     moves: [for (final m in j['moves']) Move.fromJson(m)],
   );
 }
