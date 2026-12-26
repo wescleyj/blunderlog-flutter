@@ -37,9 +37,18 @@ void main() {
     expect(find.text('Material de graça ignorado'), findsOneWidget);
     await tester.tap(find.text('Material de graça ignorado'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Como evitar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Como evitar'));
     await tester.pumpAndSettle();
+    // O tabuleiro e os botões já aparecem; as dicas só quando pedidas.
+    expect(find.text('Seu lance').hitTestable(), findsOneWidget);
+    expect(find.text('Não faça'), findsNothing);
+    await tester.tap(find.byTooltip('Dicas'));
+    await tester.pumpAndSettle();
     expect(find.text('Não faça'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -89,5 +98,34 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('as lições filtram pela parte da partida', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Abertura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum ponto fraco nessa parte da partida.'), findsOneWidget);
+    await tester.tap(find.text('Meio-jogo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Treinar meio-jogo'), findsOneWidget);
+  });
+
+  testWidgets('desconsiderar na lista não abre a partida e dá para desfazer', (tester) async {
+    final library = await open(tester);
+    library.username = 'aluno';
+    Directory('${Directory.systemTemp.path}/partidas/aluno').createSync(recursive: true);
+    await tester.tap(find.text('Partidas'));
+    await tester.pumpAndSettle();
+    // A tela muda na hora; a gravação em disco é conferida no teste do acervo.
+    await tester.tap(find.byTooltip('Desconsiderar esta partida').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Desconsiderada'), findsOneWidget);
+    expect(find.text('Partida desconsiderada'), findsOneWidget);
+    await tester.tap(find.text('Desfazer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desconsiderada'), findsNothing);
+    // Deixa o aviso terminar antes de desmontar a tela.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 }
