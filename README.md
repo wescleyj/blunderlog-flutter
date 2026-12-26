@@ -50,6 +50,15 @@ foi publicada.
 | **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
+## O rei e a sequência de dias
+
+Revise **3 posições** nos Flashcards (certas ou erradas), ou abra todos os erros de uma partida,
+e o dia conta. O widget do rei mostra a sequência e muda de humor conforme o dia passa sem
+treino. Para colocar: **Configurações → Adicionar à tela inicial**, ou segure um espaço vazio da
+tela inicial, toque em **Widgets** e procure **Blunderlog**. O rei muda de cara às 14h, 20h, 23h
+e à meia-noite (pode atrasar alguns minutos, para poupar bateria). Ele também se veste para a
+manhã, a madrugada, 30 dias seguidos e datas como Carnaval, Páscoa e Natal.
+
 Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do adversário e o que
 era melhor.
 

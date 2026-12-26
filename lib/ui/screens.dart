@@ -9,6 +9,7 @@ import '../core/library.dart';
 import '../core/models.dart';
 import 'flashcards.dart';
 import 'settings.dart';
+import 'streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -453,6 +454,7 @@ class GameBody extends StatelessWidget {
           for (final move in mistakes)
             Fold(
               key: ValueKey('$id-${move.ply}'),
+              onOpen: () => _seen(context, game, move.ply),
               subtitle: 'Lance ${move.moveNumber}',
               title: lessons[move.kind]!.title,
               aside: move.severity == 'blunder' ? 'grave' : 'erro',
@@ -463,6 +465,18 @@ class GameBody extends StatelessWidget {
       );
     },
   );
+}
+
+/// Erros já abertos de cada partida, enquanto o app está aberto.
+final _opened = Expando<Set<int>>();
+
+/// Ver todos os erros de uma partida vale como o treino do dia.
+Future<void> _seen(BuildContext context, Game game, int ply) async {
+  final library = context.findAncestorWidgetOfExactType<GameBody>()!.library;
+  final seen = (_opened[game] ??= {})..add(ply);
+  if (seen.length < game.moves.where((m) => m.isError).length) return;
+  await library.streak.completeGame();
+  if (context.mounted) offerKing(context, library.streak);
 }
 
 String _count(int n, String one, String many) => '$n ${n == 1 ? one : many}';

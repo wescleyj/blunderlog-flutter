@@ -15,6 +15,7 @@ import 'chesscom.dart';
 import 'engine.dart';
 import 'insights.dart';
 import 'models.dart';
+import 'streak.dart';
 import 'training.dart';
 
 const latestGames = 3; // ganham a análise mais funda
@@ -33,6 +34,9 @@ class Library extends ChangeNotifier {
 
   /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
   final Future<void> Function(bool)? keepAwake;
+
+  /// A sequência é da pessoa, não da conta do Chess.com.
+  late final streak = Streak(File('${directory.path}/sequencia.json'));
 
   final Map<String, Game> _games = {};
   String username = '';
@@ -120,6 +124,7 @@ class Library extends ChangeNotifier {
   Future<void> review(String position, bool correct) async {
     schedule[position] = reschedule(schedule[position], correct, DateTime.now().toUtc());
     await _write(_agenda, {for (final e in schedule.entries) e.key: e.value.toJson()});
+    await streak.add();
     notifyListeners();
   }
 
@@ -134,6 +139,7 @@ class Library extends ChangeNotifier {
 
   Future<void> load() async {
     await _root.create(recursive: true);
+    await streak.load();
     try {
       final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
       final name = account['username'] as String;

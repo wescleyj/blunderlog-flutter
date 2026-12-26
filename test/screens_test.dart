@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:blunderlog/core/king_widget.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/main.dart';
 import 'package:flutter/material.dart';
@@ -137,5 +138,25 @@ void main() {
     await tester.tap(find.text('Fase da partida'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('os flashcards mostram a meta do dia e o widget sem suporte só explica', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(kingChannel, (_) async => null);
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(kingChannel, null),
+    );
+    await open(tester);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Revise 3 posições para começar uma sequência'), findsOneWidget);
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Adicionar à tela inicial'), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Adicionar à tela inicial'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('segure a tela inicial'), findsOneWidget);
   });
 }

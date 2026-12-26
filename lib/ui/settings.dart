@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/king_widget.dart';
 import '../core/library.dart';
 import '../core/update.dart';
 import 'theme.dart';
@@ -44,6 +45,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     FocusScope.of(context).unfocus();
     await widget.library.sync(_name.text);
     if (widget.library.syncError.isEmpty) _name.clear();
+  }
+
+  Future<void> _pin() async {
+    if (await canInvite()) return pinKing();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Se o rei ainda não está lá: segure a tela inicial, toque em Widgets e em Blunderlog.',
+        ),
+      ),
+    );
   }
 
   Future<void> _check() async {
@@ -98,6 +111,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: widget.library.economy,
               onChanged: widget.library.setEconomy,
             ),
+            const Heading('Widget'),
+            const Note('O rei na tela inicial mostra se o treino de hoje já foi feito.'),
+            FilledButton.tonal(onPressed: _pin, child: const Text('Adicionar à tela inicial')),
             const Heading('Atualização'),
             Note(_version.isEmpty ? '' : 'Versão instalada: $_version'),
             FilledButton.tonal(

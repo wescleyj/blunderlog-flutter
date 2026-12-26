@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'core/king_widget.dart';
 import 'core/library.dart';
 import 'core/phone_engine.dart';
 import 'core/update.dart';
@@ -48,7 +49,25 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _refresh();
     _checkUpdate();
+    widget.library.streak.addListener(_trained);
+    kingChannel.setMethodCallHandler((call) async {
+      if (call.method == 'open') _train();
+    });
+    _publish();
   }
+
+  /// Toque no widget: direto para os flashcards.
+  void _train() {
+    navigator.currentState?.popUntil((route) => route.isFirst);
+    setState(() => tab = 1);
+  }
+
+  Future<void> _publish() async {
+    if (await openedFromKing() && mounted) _train();
+    await publishKing(widget.library.streak);
+  }
+
+  void _trained() => publishKing(widget.library.streak);
 
   Future<void> _checkUpdate() async {
     final update = widget.update;
@@ -62,13 +81,16 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.library.streak.removeListener(_trained);
     super.dispose();
   }
 
   // Abrir (ou voltar ao) app depois de jogar já busca a partida nova.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state != AppLifecycleState.resumed) return;
+    _refresh();
+    publishKing(widget.library.streak); // o dia pode ter virado
   }
 
   void _refresh() {

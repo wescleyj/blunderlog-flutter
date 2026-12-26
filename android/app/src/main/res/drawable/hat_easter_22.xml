@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tool/gerar_rei.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+<group android:translateX="-18" android:translateY="-18">
+<group android:translateX="49" android:translateY="51.5" android:scaleX="0.9" android:scaleY="0.9" android:rotation="0" android:pivotX="0" android:pivotY="0">
+<group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1" android:rotation="22" android:pivotX="15" android:pivotY="25">
+<path android:fillColor="#f4f5f2" android:pathData="M-9,-17Q-17,-35 -10,-36Q-4,-34 -4,-19Z"/>
+<path android:fillColor="#f4f5f2" android:pathData="M9,-17Q17,-35 10,-36Q4,-34 4,-19Z"/>
+<path android:fillColor="#ff8fb1" android:pathData="M-8,-21Q-13,-32 -10,-32Q-7,-31 -6,-21Z"/>
+<path android:fillColor="#ff8fb1" android:pathData="M8,-21Q13,-32 10,-32Q7,-31 6,-21Z"/>
+</group>
+</group>
+</group>
+</vector>
