@@ -25,12 +25,20 @@ const importLimit = 200;
 const firstWindow = 30;
 
 class Library extends ChangeNotifier {
-  Library(this.directory, {required this.startEngine, ChessCom? chessCom, this.keepAwake})
-    : _chessCom = chessCom ?? ChessCom();
+  Library(
+    this.directory, {
+    required this.startEngine,
+    ChessCom? chessCom,
+    this.keepAwake,
+    this.human,
+  }) : _chessCom = chessCom ?? ChessCom();
 
   final Directory directory;
   final Future<Engine> Function() startEngine;
   final ChessCom _chessCom;
+
+  /// Escolhe o lance a ensinar entre os bons; sem ele, vale a busca rasa do Stockfish.
+  final Human? human;
 
   /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
   final Future<void> Function(bool)? keepAwake;
@@ -354,6 +362,7 @@ class Library extends ChangeNotifier {
         copy,
         engine,
         effort: deep ? deepEffort : quickEffort,
+        human: human,
         between: () async {
           engine.economy(economy); // vale já no próximo lance
           await _answerAsked(engine);

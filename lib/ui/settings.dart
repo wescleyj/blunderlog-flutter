@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../core/king_widget.dart';
 import '../core/library.dart';
 import '../core/update.dart';
+import 'streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -110,6 +111,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: const Text('Esquenta menos e demora mais.'),
               value: widget.library.economy,
               onChanged: widget.library.setEconomy,
+            ),
+            const Heading('Meta do dia'),
+            ListenableBuilder(
+              listenable: widget.library.streak,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GoalChips(
+                    value: widget.library.streak.goal,
+                    onChanged: widget.library.streak.setGoal,
+                  ),
+                  const Note(goalRule),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pergunta do foco no widget'),
+                    subtitle: const Text('Em verde, a pergunta do seu ponto fraco.'),
+                    value: widget.library.streak.focus,
+                    onChanged: widget.library.streak.setFocus,
+                  ),
+                ],
+              ),
             ),
             const Heading('Widget'),
             const Note('O rei na tela inicial mostra se o treino de hoje já foi feito.'),

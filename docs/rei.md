@@ -2,13 +2,17 @@
 
 ## Regras
 
-- **O dia conta** com 3 flashcards respondidos (certos ou errados) ou tocando na curva de uma
-  partida até ver todos os seus erros marcados nela. Sem nada vencido, há a "Revisão extra".
+- **O que conta:** cada erro revisto vale 1, seja um flashcard respondido (certo ou errado) ou um
+  erro seu aberto na curva de uma partida (o mesmo erro, na curva, uma vez por dia).
+- **Sequência:** basta 1 no dia. **Meta:** 3, 5, 10, 15 ou 20, escolhida na primeira abertura e
+  em Configurações; mudar a meta não altera os dias passados. Sem nada vencido, há a "Revisão
+  extra".
 - A sequência é da pessoa, não da conta do Chess.com. Fica em `sequencia.json`, no aparelho.
-- **Humores:** radiante (10+ no dia), contente (meta feita), esperando (até 14h), impaciente
-  (14h), irritado (20h), furioso (23h, com contagem até a meia-noite) e tombado (só no dia
-  seguinte ao que faltou). Com 1 ou 2 revisões, um degrau mais calmo. Sem sequência, o rei
-  nunca se irrita.
+- **Humores:** radiante (meta batida), contente (sequência salva), e sem nenhuma revisão:
+  esperando (até 14h), impaciente (14h), irritado (20h), furioso (23h, com contagem até a
+  meia-noite) e tombado (só no dia seguinte ao que faltou). Sem sequência, o rei nunca se irrita.
+- **Pergunta do foco:** em verde, a pergunta do primeiro ponto fraco das Lições. Só no widget
+  largo, some na última hora e dá para desligar.
 - **Roupas** (quando coincidem, vence a de cima): datas comemorativas, dezembro, cachecol
   (30 dias seguidos), madrugada (0h–6h) e manhã (6h–12h). Datas em `lib/core/outfits.dart`.
 

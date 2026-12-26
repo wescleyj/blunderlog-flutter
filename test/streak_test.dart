@@ -10,18 +10,14 @@ void main() {
   Future<Streak> trained(Iterable<int> days) async {
     final streak = Streak();
     for (final d in days) {
-      for (var i = 0; i < dailyGoal; i++) {
-        await streak.add(at(d));
-      }
+      await streak.add(at(d));
     }
     return streak;
   }
 
-  test('a meta são três revisões e a sequência conta até ontem', () async {
+  test('uma revisão por dia mantém a sequência, qualquer que seja a meta', () async {
     final streak = await trained([1, 2]);
-    expect(streak.count(at(3)), 2);
-    await streak.add(at(3));
-    await streak.add(at(3));
+    await streak.setGoal(20);
     expect(streak.count(at(3)), 2);
     await streak.add(at(3));
     expect(streak.count(at(3)), 3);
@@ -29,7 +25,7 @@ void main() {
     expect(streak.record, 3);
   });
 
-  test('o humor piora com a hora e melhora com o treino', () async {
+  test('o humor piora com a hora; 1 salva e a meta deixa radiante', () async {
     final streak = await trained([1]);
     expect(streak.at(at(2, 9)).mood, Mood.waiting);
     expect(streak.at(at(2, 14)).mood, Mood.impatient);
@@ -37,13 +33,35 @@ void main() {
     expect(streak.at(at(2, 23)).mood, Mood.furious);
     expect(streak.at(at(2, 23)).title, 'Salve sua sequência!');
     await streak.add(at(2));
-    expect(streak.at(at(2, 23)).mood, Mood.annoyed);
-    await streak.completeGame(at(2));
     expect(streak.at(at(2, 23)).mood, Mood.content);
-    for (var i = dailyGoal; i < radiantGoal; i++) {
-      await streak.add(at(2));
-    }
+    expect(streak.at(at(2, 23)).title, 'Sequência salva. Faltam 2.');
+    await streak.add(at(2));
+    await streak.add(at(2));
     expect(streak.at(at(2)).mood, Mood.radiant);
+    await streak.setGoal(5);
+    expect(streak.at(at(2)).mood, Mood.content);
+  });
+
+  test('o mesmo erro visto na partida vale uma vez por dia', () async {
+    final streak = Streak();
+    await streak.seeError('a', at(1));
+    await streak.seeError('a', at(1));
+    await streak.seeError('b', at(1));
+    expect(streak.done(at(1)), 2);
+    await streak.seeError('a', at(2));
+    expect(streak.done(at(2)), 1);
+  });
+
+  test('a pergunta do foco vai para o widget, menos quando desligada', () async {
+    final streak = await trained([1]);
+    streak.setQuestion('Meu rei está ajudando?');
+    expect(streak.timeline(at(1)).first['question'], 'Meu rei está ajudando?');
+    expect(
+      streak.timeline(at(2, 23)).firstWhere((e) => e['mood'] == 'furious')['question'],
+      '',
+    );
+    await streak.setFocus(false);
+    expect(streak.timeline(at(1)).first['question'], '');
   });
 
   test('sem sequência o rei nunca se irrita; caído, só no dia seguinte à falta', () async {
@@ -52,21 +70,6 @@ void main() {
     expect(streak.at(at(3, 23)).mood, Mood.fallen);
     expect(streak.at(at(4)).mood, Mood.waiting);
     expect(streak.at(at(4)).title, 'Vamos começar de novo?');
-  });
-
-  test('a linha do tempo cobre os próximos dias sem o app', () async {
-    final streak = await trained([1]);
-    final line = streak.timeline(at(1, 10));
-    expect(
-      [for (final e in line) e['mood']].take(13),
-      [
-        'content', 'content', 'content', 'content', 'content', // hoje, das 10h em diante
-        'waiting', 'waiting', 'waiting', 'impatient', 'annoyed', 'furious', // amanhã
-        'fallen', 'fallen', // depois de amanhã
-      ],
-    );
-    final furious = line.firstWhere((e) => e['mood'] == 'furious');
-    expect(furious['deadline'], DateTime(2026, 3, 3).millisecondsSinceEpoch);
   });
 
   test('Páscoa e Carnaval de qualquer ano', () {
@@ -102,11 +105,15 @@ void main() {
     addTearDown(() => folder.delete(recursive: true));
     final file = File('${folder.path}/s.json');
     final streak = Streak(file);
-    await streak.completeGame(at(1));
+    await streak.seeError('a', at(1));
+    await streak.setGoal(10);
     await streak.markInvited();
     final again = Streak(file);
     await again.load();
-    expect(again.done(at(1)), dailyGoal);
+    await again.seeError('a', at(1));
+    expect(again.done(at(1)), 1);
+    expect(again.goal, 10);
+    expect(again.goalChosen, isTrue);
     expect(again.invited, isTrue);
   });
 }

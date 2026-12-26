@@ -31,6 +31,9 @@ ataque duplo sofrido, tática sofrida, tática perdida, mate permitido, mate per
 enfraquecido, abertura mal conduzida, final mal conduzido e lance sem plano (este último aparece
 na partida, mas não entra nos pontos fracos).
 
+O lance ensinado no lugar do seu é sempre um que o Stockfish aprova. Quando há mais de um, a rede
+[Maia](maia.md) escolhe o que uma pessoa mais provavelmente faria. Ela não decide o que é erro.
+
 ## O que pesa mais
 
 A ordem segue o seu momento, não o total da história: erros recentes pesam mais; um erro que você

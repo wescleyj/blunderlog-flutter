@@ -109,12 +109,20 @@ class KingWidget : AppWidgetProvider() {
             views.setContentDescription(R.id.king, title)
             val streak = state?.optInt("streak") ?: 0
             val done = state?.optInt("done") ?: 0
+            val goal = (state?.optInt("goal") ?: 0).coerceAtLeast(1)
+            // Três traços como fração da meta; com alguma revisão, pelo menos um.
+            val filled = if (done <= 0) 0 else (done * 3 / goal).coerceIn(1, 3)
             if (small) {
                 views.setTextViewText(R.id.title, if (streak == 1) "1 dia" else "$streak dias")
-                views.setTextViewText(R.id.subtitle, if (done >= 3) "meta feita" else "$done de 3 hoje")
+                views.setTextViewText(R.id.subtitle, if (done >= goal) "meta feita" else "$done de $goal hoje")
             } else {
                 views.setTextViewText(R.id.title, title)
                 views.setTextViewText(R.id.subtitle, state?.optString("subtitle")?.ifEmpty { null } ?: "0 de 3 hoje")
+                val question = state?.optString("question").orEmpty()
+                views.setTextViewText(R.id.question, question)
+                views.setViewVisibility(
+                    R.id.question, if (question.isEmpty()) View.GONE else View.VISIBLE,
+                )
                 val deadline = state?.optLong("deadline") ?: 0L
                 views.setViewVisibility(R.id.countdown, if (deadline > now) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.bars, if (deadline > now) View.GONE else View.VISIBLE)
@@ -126,7 +134,7 @@ class KingWidget : AppWidgetProvider() {
                 listOf(R.id.bar1, R.id.bar2, R.id.bar3).forEachIndexed { i, bar ->
                     views.setInt(
                         bar, "setBackgroundResource",
-                        if (i < done) R.drawable.king_bar_on else R.drawable.king_bar_off,
+                        if (i < filled) R.drawable.king_bar_on else R.drawable.king_bar_off,
                     )
                 }
             }

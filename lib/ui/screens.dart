@@ -430,9 +430,9 @@ class GameBody extends StatelessWidget {
               game,
               timeline,
               key: ValueKey(id),
-              // Ver os próprios erros marcados na curva vale como o treino do dia.
-              onErrorsSeen: () async {
-                await library.streak.completeGame();
+              // Cada erro seu visto aqui conta para a meta do dia.
+              onErrorSeen: (move) async {
+                await library.streak.seeError(move.position);
                 if (context.mounted) offerKing(context, library.streak);
               },
             ),

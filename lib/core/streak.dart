@@ -9,8 +9,8 @@ import 'package:flutter/foundation.dart';
 
 import 'outfits.dart';
 
-const dailyGoal = 3; // revisões que mantêm a sequência
-const radiantGoal = 10;
+/// Metas que a pessoa pode escolher. Para manter a sequência basta um erro revisto no dia.
+const goalOptions = [3, 5, 10, 15, 20];
 
 enum Mood { radiant, content, waiting, impatient, annoyed, furious, fallen }
 
@@ -25,16 +25,16 @@ const timelineDays = 60;
 
 /// O que o widget e o app mostram num instante.
 class KingState {
-  const KingState(this.mood, this.streak, this.done, this.title);
+  const KingState(this.mood, this.streak, this.done, this.goal, this.title);
   final Mood mood;
-  final int streak, done;
+  final int streak, done, goal;
   final String title;
 
-  String get subtitle => done >= dailyGoal
+  String get subtitle => done >= goal
       ? days
       : streak > 0
-      ? '$days, $done de $dailyGoal hoje'
-      : '$done de $dailyGoal hoje';
+      ? '$days, $done de $goal hoje'
+      : '$done de $goal hoje';
 
   String get days => streak == 1 ? '1 dia seguido' : '$streak dias seguidos';
 }
@@ -47,6 +47,18 @@ DateTime _day(DateTime d, [int delta = 0]) => DateTime(d.year, d.month, d.day + 
 class Streak extends ChangeNotifier {
   Streak([this.file]);
   final File? file;
+
+  /// Meta do dia e se a pessoa já a escolheu.
+  int goal = goalOptions.first;
+  bool goalChosen = false;
+
+  /// Mostrar no widget a pergunta do ponto fraco, e qual é ela agora.
+  bool focus = true;
+  String question = '';
+
+  /// Erros já vistos hoje nas partidas: rever o mesmo não conta de novo.
+  String _seenDay = '';
+  final Set<String> _seen = {};
 
   /// Revisões por dia (chave `aaaa-mm-dd`, no horário do celular).
   final Map<String, int> days = {};
@@ -61,6 +73,11 @@ class Streak extends ChangeNotifier {
         if (v is int) days['$k'] = v;
       });
       invited = json['invited'] == true;
+      if (goalOptions.contains(json['goal'])) goal = json['goal'] as int;
+      goalChosen = json['goalChosen'] == true;
+      focus = json['focus'] != false;
+      _seenDay = json['seenDay'] is String ? json['seenDay'] as String : '';
+      if (json['seen'] is List) _seen.addAll((json['seen'] as List).whereType<String>());
     } catch (_) {
       // Ainda não treinou nada.
     }
@@ -73,7 +90,15 @@ class Streak extends ChangeNotifier {
   Future<void> _save() {
     final f = file;
     if (f == null) return Future.value();
-    final text = jsonEncode({'days': days, 'invited': invited});
+    final text = jsonEncode({
+      'days': days,
+      'invited': invited,
+      'goal': goal,
+      'goalChosen': goalChosen,
+      'focus': focus,
+      'seenDay': _seenDay,
+      'seen': [..._seen],
+    });
     final done = _writing.then((_) async {
       final temporary = File('${f.path}.novo');
       await temporary.writeAsString(text, flush: true);
@@ -83,20 +108,43 @@ class Streak extends ChangeNotifier {
     return done;
   }
 
-  /// Uma posição respondida, certa ou errada.
-  Future<void> add([DateTime? now]) => _set(now ?? DateTime.now(), (n) => n + 1);
-
-  /// Ver todos os erros de uma partida cumpre a meta do dia.
-  Future<void> completeGame([DateTime? now]) =>
-      _set(now ?? DateTime.now(), (n) => n < dailyGoal ? dailyGoal : n);
-
-  Future<void> _set(DateTime now, int Function(int) change) async {
-    final key = dayKey(now);
-    final before = days[key] ?? 0, after = change(before);
-    if (after == before) return;
-    days[key] = after;
+  /// Um flashcard respondido, certo ou errado.
+  Future<void> add([DateTime? now]) {
+    final key = dayKey(now ?? DateTime.now());
+    days[key] = (days[key] ?? 0) + 1;
     notifyListeners();
-    await _save();
+    return _save();
+  }
+
+  /// Um erro seu aberto numa partida; o mesmo erro vale uma vez por dia.
+  Future<void> seeError(String position, [DateTime? now]) async {
+    final key = dayKey(now ?? DateTime.now());
+    if (_seenDay != key) {
+      _seenDay = key;
+      _seen.clear();
+    }
+    if (!_seen.add(position)) return;
+    await add(now);
+  }
+
+  /// Vale de hoje em diante: os dias passados não mudam, porque basta 1 para mantê-los.
+  Future<void> setGoal(int value) {
+    goal = value;
+    goalChosen = true;
+    notifyListeners();
+    return _save();
+  }
+
+  Future<void> setFocus(bool on) {
+    focus = on;
+    notifyListeners();
+    return _save();
+  }
+
+  void setQuestion(String value) {
+    if (value == question) return;
+    question = value;
+    notifyListeners();
   }
 
   Future<void> markInvited() async {
@@ -105,9 +153,9 @@ class Streak extends ChangeNotifier {
   }
 
   int done(DateTime now) => days[dayKey(now)] ?? 0;
-  bool _met(DateTime day) => done(day) >= dailyGoal;
+  bool _met(DateTime day) => done(day) >= 1;
 
-  /// Dias seguidos com a meta, contando hoje se já foi cumprida.
+  /// Dias seguidos com revisão, contando hoje se já houve.
   int count(DateTime now) {
     var day = _met(now) ? _day(now) : _day(now, -1);
     var n = 0;
@@ -134,26 +182,33 @@ class Streak extends ChangeNotifier {
 
   KingState at(DateTime now, {int? best}) {
     final n = done(now), streak = count(now);
-    KingState state(Mood mood, String title) => KingState(mood, streak, n, title);
-    if (n >= radiantGoal) return state(Mood.radiant, 'Que treino! Estou nas nuvens.');
-    if (n >= dailyGoal) return state(Mood.content, 'Meta de hoje feita.');
-    final missing = dailyGoal - n;
-    final waiting = n > 0
-        ? 'Faltam $missing para a meta.'
-        : 'Bora revisar $dailyGoal posições?';
+    KingState state(Mood mood, String title) => KingState(mood, streak, n, goal, title);
+    if (n >= goal) return state(Mood.radiant, 'Meta do dia concluída!');
+    if (n > 0) {
+      final missing = goal - n;
+      return state(
+        Mood.content,
+        'Sequência salva. ${missing == 1 ? 'Falta 1' : 'Faltam $missing'}.',
+      );
+    }
     if (streak == 0) {
       // Só o dia seguinte ao que faltou mostra o rei caído.
-      final lost = !_met(_day(now, -1)) && _met(_day(now, -2));
-      if (lost && n == 0) return state(Mood.fallen, 'Caí. Uma revisão e eu levanto.');
-      return state(Mood.waiting, n == 0 && (best ?? record) > 0 ? 'Vamos começar de novo?' : waiting);
+      if (!_met(_day(now, -1)) && _met(_day(now, -2))) {
+        return state(Mood.fallen, 'Caí. Uma revisão e eu levanto.');
+      }
+      return state(
+        Mood.waiting,
+        (best ?? record) > 0 ? 'Vamos começar de novo?' : 'Bora revisar hoje?',
+      );
     }
-    var step = moodHours.where((h) => now.hour >= h).length;
-    if (n > 0 && step > 0) step--; // já começou: um degrau mais calmo
-    return switch (step) {
-      0 => state(Mood.waiting, waiting),
+    return switch (moodHours.where((h) => now.hour >= h).length) {
+      0 => state(Mood.waiting, 'Bora revisar hoje?'),
       1 => state(Mood.impatient, 'Ainda estou esperando…'),
       2 => state(Mood.annoyed, 'O dia está acabando, hein.'),
-      _ => state(Mood.furious, streak == 1 ? 'Salve sua sequência!' : 'Salve seus $streak dias!'),
+      _ => state(
+        Mood.furious,
+        streak == 1 ? 'Salve sua sequência!' : 'Salve seus $streak dias!',
+      ),
     };
   }
 
@@ -177,6 +232,9 @@ class Streak extends ChangeNotifier {
     'subtitle': state.subtitle,
     'streak': state.streak,
     'done': state.done,
+    'goal': state.goal,
+    // Na última hora a contagem ocupa o lugar da pergunta.
+    'question': focus && state.mood != Mood.furious ? question : '',
     // Só na última hora há contagem até a meia-noite.
     'deadline': state.mood == Mood.furious ? _day(t, 1).millisecondsSinceEpoch : 0,
   };

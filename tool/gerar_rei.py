@@ -194,7 +194,7 @@ PREVIEW = f"""<style>body{{margin:0;background:transparent;font-family:Roboto,sa
 gap:10px;padding:0 18px 0 6px;box-sizing:border-box;color:{WHITE}}}b{{display:block;font-size:17px}}
 small{{font-size:13px;color:{GREY}}}.bar{{display:flex;gap:5px;margin-top:12px}}
 .bar i{{height:7px;flex:1;border-radius:9px;background:{GREEN}}}</style>
-<div id="w">{svg("content", 108)}<div style="flex:1"><b>Meta de hoje feita.</b>
+<div id="w">{svg("radiant", 108)}<div style="flex:1"><b>Meta do dia concluída!</b>
 <small>12 dias seguidos</small><div class="bar"><i></i><i></i><i></i></div></div></div>"""
 
 

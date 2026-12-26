@@ -15,10 +15,10 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class GameChart extends StatefulWidget {
-  const GameChart(this.game, this.timeline, {super.key, this.onErrorsSeen});
+  const GameChart(this.game, this.timeline, {super.key, this.onErrorSeen});
 
-  /// A pessoa tocou na curva e já viu todos os erros dela marcados ali.
-  final VoidCallback? onErrorsSeen;
+  /// Um erro da pessoa que ela viu depois de tocar na curva.
+  final ValueChanged<Move>? onErrorSeen;
   final Game game;
   final Timeline timeline;
 
@@ -28,7 +28,6 @@ class GameChart extends StatefulWidget {
 
 class _GameChartState extends State<GameChart> {
   late int ply = _worst();
-  final _seen = <int>{};
 
   int _worst() {
     final swings = widget.timeline.swings;
@@ -54,12 +53,14 @@ class _GameChartState extends State<GameChart> {
     if (chosen != ply) setState(() => ply = chosen);
   }
 
-  /// Só conta depois de um toque: abrir a partida não é treinar.
+  /// Só conta depois de um toque: abrir a partida não é treinar. Vale o que estava na tela e o
+  /// escolhido; quem conta não soma o mesmo erro duas vezes.
   void _see(int shown, int chosen) {
-    final mine = {for (final s in widget.timeline.swings) if (s.mine) s.ply};
-    if (mine.isEmpty || _seen.containsAll(mine)) return;
-    _seen.addAll([shown, chosen]);
-    if (_seen.containsAll(mine)) widget.onErrorsSeen?.call();
+    for (final move in widget.game.moves) {
+      if (move.isError && (move.ply == shown || move.ply == chosen)) {
+        widget.onErrorSeen?.call(move);
+      }
+    }
   }
 
   @override

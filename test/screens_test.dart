@@ -151,11 +151,11 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Flashcards'));
     await tester.pumpAndSettle();
-    expect(find.text('Revise 3 posições para começar uma sequência'), findsOneWidget);
+    expect(find.text('Revise 1 erro para começar uma sequência'), findsOneWidget);
     await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Adicionar à tela inicial'), 200,
-        scrollable: find.byType(Scrollable).last);
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Adicionar à tela inicial'));
     await tester.pumpAndSettle();
     expect(find.textContaining('segure a tela inicial'), findsOneWidget);
@@ -173,6 +173,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(KingBackdrop), findsOneWidget);
     expect(find.byType(KingPeek), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('o rei pergunta a meta uma vez, com 3 já marcado', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = Library(Directory.systemTemp, startEngine: () => throw StateError('sem motor'))
+      ..username = 'aluno'
+      ..lastSync = DateTime.now().toUtc();
+    await tester.pumpWidget(BlunderlogApp(library, askGoal: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Quantos erros você quer rever por dia?'), findsOneWidget);
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('Pronto'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(library.streak.goal, 10);
+    expect(find.text('Quantos erros você quer rever por dia?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
