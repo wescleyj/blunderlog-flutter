@@ -501,3 +501,8 @@ class SyncStatus extends StatelessWidget {
     ],
   );
 }
+
+/// Toda tela empilhada tem os próprios avisos: um aviso que "voa" entre duas
+/// telas quebra quando a pessoa volta no meio da animação.
+Route<void> route(Widget screen) =>
+    MaterialPageRoute<void>(builder: (_) => ScaffoldMessenger(child: screen));

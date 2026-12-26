@@ -16,8 +16,7 @@ import 'streak.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-void _open(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+void _open(BuildContext context, Widget screen) => Navigator.of(context).push(route(screen));
 
 /// Primeira abertura: cada pessoa digita o próprio usuário.
 class Welcome extends StatefulWidget {
