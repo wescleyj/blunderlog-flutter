@@ -110,6 +110,7 @@ Configurações. O código está em `lib/ui/tutorial.dart`.
 
 ## Configurações e atualização
 
+- Idioma: inglês ou português, com a escolha também na primeira tela. Ver [idiomas.md](idiomas.md).
 - Contas do Chess.com e do Lichess: trocar ou deixar em branco (as partidas de cada conta ficam
   separadas).
 - Quantas partidas analisar: 30, 50, 60, 70 ou 100.
