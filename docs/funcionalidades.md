@@ -80,7 +80,8 @@ separam abertura, meio-jogo e final. Os pontos marcam as maiores viradas (no má
 vermelho para erro seu, losango amarelo para erro do oponente, com a informação se você aproveitou.
 Toque num ponto, ou em qualquer lugar da curva, e o tabuleiro vai àquele lance; nos seus erros dá
 para ver a posição, o seu lance, o castigo e o que era melhor. Abre na sua pior virada. A mesma
-tela aparece ao abrir uma partida em **Partidas**.
+tela aparece ao abrir uma partida em **Partidas**. No alto, ao lado do nome do adversário, um botão
+desconsidera a partida (dá para desfazer). Embaixo, **Para a próxima** abre a lição da partida.
 
 **Partidas.** O histórico, com a contagem de erros e filtro por cor. O botão na linha desconsidera
 uma partida (por exemplo, a que você abandonou por uma emergência); dá para desfazer.

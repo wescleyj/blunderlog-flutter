@@ -344,22 +344,6 @@ class Games extends StatefulWidget {
 class _GamesState extends State<Games> {
   String color = '';
 
-  void _toggle(BuildContext context, String id, bool ignored) {
-    widget.library.setIgnored(id, ignored);
-    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
-    if (!ignored) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Partida desconsiderada'),
-        persist: false,
-        action: SnackBarAction(
-          label: 'Desfazer',
-          onPressed: () => widget.library.setIgnored(id, false),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final library = widget.library;
@@ -391,7 +375,7 @@ class _GamesState extends State<Games> {
           running: library.currentGame == game.id,
           queued: library.queued(game.id),
           onTap: () => _open(context, GameScreen(library, game.id)),
-          onIgnore: () => _toggle(context, game.id, !game.ignored),
+          onIgnore: () => _setIgnored(context, library, game.id, !game.ignored),
         );
       },
     );
@@ -411,6 +395,7 @@ class GameScreen extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(
           title: Text(game == null ? '' : '${resultLabel[game.result]} contra ${game.opponent}'),
+          actions: [if (game != null) _IgnoreButton(library, game)],
         ),
         body: SafeArea(child: GameBody(library, id)),
       );
@@ -440,7 +425,16 @@ class GameBody extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          if (title) Heading('${resultLabel[game.result]} contra ${game.opponent}'),
+          if (title)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Heading('${resultLabel[game.result]} contra ${game.opponent}')),
+                  _IgnoreButton(library, game),
+                ],
+              ),
+            ),
           Note('${game.opening.isEmpty ? '' : '${game.opening}, '}${when(game.playedAt)}'),
           if (game.ignored)
             const Note('Desconsiderada: não conta nas lições nem nos flashcards.', color: warn),
@@ -478,16 +472,15 @@ class GameBody extends StatelessWidget {
               '${_count(game.count('mistake'), 'erro', 'erros')}, '
               '${_count(game.count('inaccuracy'), 'imprecisão', 'imprecisões')}',
             ),
-          if (takeaway != null) ...[
-            const Heading('Para a próxima'),
-            if (takeaway.relapse) const Note('Retrocedeu: este erro tinha sumido'),
-            Note(takeaway.lesson.question, color: warn),
+          // Uma linha só: a tela da partida precisa caber quase sem rolar.
+          if (takeaway != null)
             Fold(
-              title: takeaway.lesson.title,
-              aside: takeaway.timesBefore == 0
-                  ? null
-                  : '${_count(takeaway.timesBefore, 'vez', 'vezes')} antes',
+              title: 'Para a próxima: ${takeaway.lesson.title}',
               children: [
+                if (takeaway.relapse) const Note('Retrocedeu: este erro tinha sumido'),
+                if (takeaway.timesBefore > 0)
+                  Note('${_count(takeaway.timesBefore, 'vez', 'vezes')} antes'),
+                Note(takeaway.lesson.question, color: warn),
                 Text(takeaway.lesson.avoid),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -496,18 +489,35 @@ class GameBody extends StatelessWidget {
                 ),
               ],
             ),
-          ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => library.setIgnored(id, !game.ignored),
-              icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 18),
-              label: Text(game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida'),
-            ),
-          ),
         ],
       );
     },
+  );
+}
+
+void _setIgnored(BuildContext context, Library library, String id, bool ignored) {
+  library.setIgnored(id, ignored);
+  final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+  if (!ignored) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text('Partida desconsiderada'),
+      persist: false,
+      action: SnackBarAction(label: 'Desfazer', onPressed: () => library.setIgnored(id, false)),
+    ),
+  );
+}
+
+class _IgnoreButton extends StatelessWidget {
+  const _IgnoreButton(this.library, this.game);
+  final Library library;
+  final Game game;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida',
+    icon: Icon(game.ignored ? Icons.undo : Icons.block, color: muted),
+    onPressed: () => _setIgnored(context, library, game.id, !game.ignored),
   );
 }
 

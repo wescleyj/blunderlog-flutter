@@ -418,10 +418,12 @@ class _WalkthroughState extends State<Walkthrough> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: 6,
+            spacing: 4,
             children: [
               for (var i = 0; i < steps.length; i++)
                 ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                   label: Text(names[steps[i].key]!),
                   labelStyle: TextStyle(
                     color: steps[i].key == 'better'

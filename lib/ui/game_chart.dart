@@ -121,7 +121,7 @@ class _GameChartState extends State<GameChart> {
       : Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            KingFace(mood),
+            KingFace(mood, height: 36),
             const SizedBox(width: 8),
             Flexible(child: title),
           ],
