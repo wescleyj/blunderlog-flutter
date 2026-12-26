@@ -91,13 +91,9 @@ void main() {
     test('peão solto que dava para ganhar, e peão entregue', () {
       const fen = '4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1';
       expect(found(fen, 'e1e2', best: ['c3d5']).name, 'missed_pawn');
-      final lost = found('4k3/8/4p3/8/8/8/3P4/4K3 w - - 0 1', 'd2d4', reply: ['e6e5', 'd4e5']);
-      expect(lost.name, isNot('lost_pawn')); // a troca devolve o peão
-      final given = found(
-        '4k3/8/4p3/8/8/8/3P4/4K3 w - - 0 1',
-        'd2d4',
-        reply: ['e6e5', 'e1e2', 'e5d4'],
-      );
+      final traded = found('4k3/8/8/4p3/8/2P5/3P4/4K3 w - - 0 1', 'd2d4', reply: ['e5d4', 'c3d4']);
+      expect(traded.name, isNot('lost_pawn')); // a troca devolve o peão
+      final given = found('4k3/8/8/4p3/8/8/3P4/4K3 w - - 0 1', 'd2d4', reply: ['e5d4']);
       expect(given.name, 'lost_pawn');
     });
 

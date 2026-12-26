@@ -101,12 +101,12 @@ Kind kind(
     if (lineGain(pos, best, me) >= materialGain) return _kind('missed_tactic');
   }
 
-  if (answer != null) {
-    final lost = captured + lineGain(next, reply, me, rawPlies);
-    final taken = isCapture(next, answer) ? capturedValue(next, answer) : 0;
-    if (lost < 0 || captured - exchangeGain(next, answer) < 0) {
-      return _kind('lost_pawn', {'square': taken > 0 ? answer.to.name : played.to.name});
-    }
+  // Um peão a menos: a resposta leva um peão seu e a linha não o devolve.
+  if (answer != null &&
+      isCapture(next, answer) &&
+      capturedValue(next, answer) == values[Role.pawn] &&
+      captured + lineGain(next, reply, me, rawPlies) == -values[Role.pawn]!) {
+    return _kind('lost_pawn', {'square': answer.to.name});
   }
   if (better != null && exchangeGain(pos, better) > 0) {
     return _kind('missed_pawn', {'square': better.to.name});
