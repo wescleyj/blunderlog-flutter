@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../core/king_widget.dart';
 import '../core/streak.dart';
-import 'king.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -68,45 +67,6 @@ class GoalChips extends StatelessWidget {
         ),
     ],
   );
-}
-
-/// Na primeira vez, o rei pergunta a meta. Fechar sem escolher fica com a que já está marcada.
-Future<void> askGoal(BuildContext context, Streak streak) async {
-  var goal = streak.goal;
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: StatefulBuilder(
-          builder: (context, setState) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: ExcludeSemantics(
-                  child: CustomPaint(size: KingPainter.size * 1.6, painter: const KingPainter()),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Quantos erros você quer rever por dia?',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Note(goalRule),
-              const SizedBox(height: 8),
-              GoalChips(value: goal, onChanged: (v) => setState(() => goal = v)),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Pronto')),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  await streak.setGoal(goal);
 }
 
 /// Uma vez só, depois do primeiro dia de meta cumprida.

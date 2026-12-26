@@ -18,8 +18,8 @@ import 'ui/king.dart';
 import 'ui/patterns.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
-import 'ui/streak.dart';
 import 'ui/theme.dart';
+import 'ui/tutorial.dart';
 import 'ui/update_dialog.dart';
 
 Future<void> main() async {
@@ -40,14 +40,15 @@ Future<void> main() async {
   );
   await library.load();
   final skipped = File('${directory.path}/versao_adiada');
-  runApp(BlunderlogApp(library, update: (skipped: skipped, find: null), askGoal: true));
+  final seen = File('${directory.path}/tutorial_visto');
+  runApp(BlunderlogApp(library, update: (skipped: skipped, find: null), tutorial: seen));
 }
 
 class BlunderlogApp extends StatefulWidget {
-  const BlunderlogApp(this.library, {super.key, this.update, this.askGoal = false});
+  const BlunderlogApp(this.library, {super.key, this.update, this.tutorial});
 
-  /// Perguntar a meta do dia a quem ainda não escolheu; os testes de tela ligam quando querem.
-  final bool askGoal;
+  /// Marca de que o tutorial já foi mostrado; sem ela (nos testes de tela) ele não abre.
+  final File? tutorial;
   final Library library;
 
   /// Onde procurar versão nova ao abrir; nos testes fica nulo e nada vai à rede.
@@ -90,9 +91,11 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   void _trained() => publishKing(widget.library.streak);
 
   Insights? _insights;
-  bool _asking = false;
 
-  /// Atualiza a pergunta do ponto fraco e, na primeira vez, pergunta a meta.
+  /// O tutorial em andamento, se já foi aberto nesta execução.
+  Future<void>? _welcome;
+
+  /// Atualiza a pergunta do ponto fraco e, na primeira vez, abre o tutorial.
   Future<void> _changed() async {
     final library = widget.library;
     if (!mounted || library.username.isEmpty) return;
@@ -102,9 +105,26 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
       library.streak.setQuestion(top == null ? '' : lessons[top.kind]!.question);
     }
     final context = navigator.currentState?.overlay?.context;
-    if (!widget.askGoal || _asking || library.streak.goalChosen || context == null) return;
-    _asking = true;
-    await askGoal(context, library.streak);
+    final seen = widget.tutorial;
+    if (seen == null || _welcome != null || context == null || seen.existsSync()) return;
+    _welcome = _tutorial(context, seen);
+  }
+
+  Future<void> _tutorial(BuildContext context, File seen) async {
+    final streak = widget.library.streak;
+    final goal = await showTutorial(context, streak);
+    try {
+      seen.createSync();
+    } on FileSystemException {
+      // Sem gravar, ele só aparece de novo na próxima abertura.
+    }
+    if (goal != null) return streak.setGoal(goal);
+    if (streak.goalChosen || !context.mounted) return;
+    // Quem pulou fica com a meta padrão, sem outra pergunta.
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Meta: ${streak.goal} por dia. Mude em Configurações.')));
+    await streak.setGoal(streak.goal);
   }
 
   Future<void> _checkUpdate() async {
@@ -112,6 +132,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     if (update == null) return;
     final release = await pendingUpdate(update.skipped, update.find);
     final context = navigator.currentState?.overlay?.context;
+    await _welcome; // o aviso não passa por cima do tutorial
     if (release == null || context == null || !context.mounted) return;
     await offerUpdate(context, release, update.skipped);
   }

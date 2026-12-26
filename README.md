@@ -41,6 +41,9 @@ foi publicada.
    vez pode demorar bastante: deixe o app aberto e, de preferência, o celular na tomada.
 3. Já dá para usar enquanto ele analisa.
 
+Na primeira vez, o rei apresenta o app em alguns passos para você tocar e experimentar. Pode
+pular quando quiser e rever depois em Configurações.
+
 ## O que tem no app
 
 | Aba | Para que serve |
@@ -57,8 +60,8 @@ O lance que o app ensina é sempre aprovado pelo Stockfish. Quando há mais de u
 ## O rei e a sequência de dias
 
 **Rever 1 erro por dia mantém a sequência**: um flashcard respondido (certo ou errado) ou um erro
-seu aberto na curva de uma partida. Você escolhe a meta do dia (3, 5, 10, 15 ou 20) ao abrir o
-app, e pode mudar em Configurações. O widget do rei mostra a sequência: ele fica contente quando
+seu aberto na curva de uma partida. Você escolhe a meta do dia (3, 5, 10, 15 ou 20) no tutorial da
+primeira abertura, e pode mudar em Configurações. O widget do rei mostra a sequência: ele fica contente quando
 ela está salva, radiante quando você bate a meta, e vai se irritando quando o dia passa sem
 treino (14h, 20h e 23h; a troca pode atrasar alguns minutos, para poupar bateria). Em verde, ele
 lembra a pergunta do seu ponto fraco. Ele também se veste para a manhã, a madrugada, 30 dias
