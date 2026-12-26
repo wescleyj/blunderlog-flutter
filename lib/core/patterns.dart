@@ -475,9 +475,13 @@ Question _openings(List<Game> games) {
     );
   } else if (rows.isNotEmpty) {
     final worst = rows.first;
-    final article = worst.label.startsWith('Defesa') || worst.label.startsWith('Abertu');
+    final article = worst.label.startsWith('Defesa') || worst.label.startsWith('Abertu')
+        ? 'Na'
+        : const ['Gambito', 'Sistema', 'Ataque'].any(worst.label.startsWith)
+        ? 'No'
+        : 'Em';
     answer = tr(
-      '${article ? 'Na' : 'Em'} ${worst.label} você sai com ${decimal(worst.value)}% de chance '
+      '$article ${worst.label} você sai com ${decimal(worst.value)}% de chance '
           'de vitória.',
       'In the ${worst.label} you come out with a ${decimal(worst.value)}% winning chance.',
     );

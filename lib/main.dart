@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -153,6 +154,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     }
 
     (context as Element).visitChildren(rebuild);
+    setState(() {}); // o MaterialApp troca os textos do próprio Flutter
     publishKing(widget.library.streak);
   }
 
@@ -220,6 +222,10 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Blunderlog',
+    // Sem isto, o menu de colar e o "voltar" saem em inglês com o app em português.
+    locale: Locale(tr('pt', 'en')),
+    supportedLocales: const [Locale('pt'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     navigatorKey: navigator,
     debugShowCheckedModeBanner: false,
     theme: _contrast ? contrastTheme : normalTheme,
