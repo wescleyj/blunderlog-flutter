@@ -8,6 +8,7 @@ import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
 import 'flashcards.dart';
+import 'king.dart';
 import 'settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -103,66 +104,69 @@ class _HomeState extends State<Home> {
     final overcome = insights.repeated(color: color, phase: phase, overcome: true);
     final most = ranking.fold(1, (m, r) => r.recent > m ? r.recent : m);
     final relapses = repeated.where((r) => r.state.relapse).length;
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
-        PhaseChips(value: phase, onChanged: (p) => setState(() => phase = p)),
-        SyncStatus(library),
-        if (phase.isNotEmpty && ranking.isNotEmpty)
-          FilledButton(
-            onPressed: () => _open(context, TrainScreen(library, '', color, phase: phase)),
-            child: Text('Treinar ${phaseNames[phase]!.toLowerCase()}'),
-          ),
-        if (ranking.isEmpty)
-          Note(
-            library.analysed == 0
-                ? 'As lições aparecem aqui conforme as partidas forem analisadas.'
-                : phase.isEmpty
-                ? 'Nenhum ponto fraco nas últimas partidas.'
-                : 'Nenhum ponto fraco nessa parte da partida.',
-          ),
-        if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
-        if (ranking.isNotEmpty) const Note('o mais urgente primeiro'),
-        for (final row in ranking)
-          Fold(
-            key: ValueKey(row.kind),
-            title: lessons[row.kind]!.title,
-            aside: row.relapse ? 'Voltou' : '${row.recent}×',
-            meter: row.recent / most,
-            alert: row.relapse,
-            children: [
-              Text(lessons[row.kind]!.what),
-              if (row.trend == 'down') const Note('Diminuindo', color: good),
-              if (row.trend == 'up') const Note('Aumentando', color: bad),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () =>
-                    _open(context, TrainScreen(library, row.kind, color, phase: phase)),
-                child: const Text('Treinar'),
-              ),
-              FilledButton.tonal(
-                onPressed: () =>
-                    _open(context, LessonScreen(library, row.kind, color, phase: phase)),
-                child: const Text('Como evitar'),
-              ),
-            ],
-          ),
-        if (repeated.isNotEmpty || overcome.isNotEmpty) const Heading('Revisar também'),
-        if (repeated.isNotEmpty)
-          Fold(
-            title: 'Posições repetidas',
-            aside: relapses > 0 ? '$relapses voltou' : '${repeated.length}',
-            alert: relapses > 0,
-            children: [for (final r in repeated) _position(context, r)],
-          ),
-        if (overcome.isNotEmpty)
-          Fold(
-            title: 'Já superados',
-            aside: '${overcome.length}',
-            children: [for (final r in overcome) _position(context, r)],
-          ),
-      ],
+    return KingBackdrop(
+      eyes: 40,
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
+          PhaseChips(value: phase, onChanged: (p) => setState(() => phase = p)),
+          SyncStatus(library),
+          if (phase.isNotEmpty && ranking.isNotEmpty)
+            FilledButton(
+              onPressed: () => _open(context, TrainScreen(library, '', color, phase: phase)),
+              child: Text('Treinar ${phaseNames[phase]!.toLowerCase()}'),
+            ),
+          if (ranking.isEmpty)
+            Note(
+              library.analysed == 0
+                  ? 'As lições aparecem aqui conforme as partidas forem analisadas.'
+                  : phase.isEmpty
+                  ? 'Nenhum ponto fraco nas últimas partidas.'
+                  : 'Nenhum ponto fraco nessa parte da partida.',
+            ),
+          if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
+          if (ranking.isNotEmpty) const Note('o mais urgente primeiro'),
+          for (final row in ranking)
+            Fold(
+              key: ValueKey(row.kind),
+              title: lessons[row.kind]!.title,
+              aside: row.relapse ? 'Voltou' : '${row.recent}×',
+              meter: row.recent / most,
+              alert: row.relapse,
+              children: [
+                Text(lessons[row.kind]!.what),
+                if (row.trend == 'down') const Note('Diminuindo', color: good),
+                if (row.trend == 'up') const Note('Aumentando', color: bad),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: () =>
+                      _open(context, TrainScreen(library, row.kind, color, phase: phase)),
+                  child: const Text('Treinar'),
+                ),
+                FilledButton.tonal(
+                  onPressed: () =>
+                      _open(context, LessonScreen(library, row.kind, color, phase: phase)),
+                  child: const Text('Como evitar'),
+                ),
+              ],
+            ),
+          if (repeated.isNotEmpty || overcome.isNotEmpty) const Heading('Revisar também'),
+          if (repeated.isNotEmpty)
+            Fold(
+              title: 'Posições repetidas',
+              aside: relapses > 0 ? '$relapses voltou' : '${repeated.length}',
+              alert: relapses > 0,
+              children: [for (final r in repeated) _position(context, r)],
+            ),
+          if (overcome.isNotEmpty)
+            Fold(
+              title: 'Já superados',
+              aside: '${overcome.length}',
+              children: [for (final r in overcome) _position(context, r)],
+            ),
+        ],
+      ),
     );
   }
 
