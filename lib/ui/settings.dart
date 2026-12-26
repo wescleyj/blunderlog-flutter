@@ -90,6 +90,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Note('As partidas de cada conta ficam guardadas separadas.'),
             SyncStatus(widget.library),
+            const Heading('Análise'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Modo econômico'),
+              subtitle: const Text('Esquenta menos e demora mais.'),
+              value: widget.library.economy,
+              onChanged: widget.library.setEconomy,
+            ),
             const Heading('Atualização'),
             Note(_version.isEmpty ? '' : 'Versão instalada: $_version'),
             FilledButton.tonal(
