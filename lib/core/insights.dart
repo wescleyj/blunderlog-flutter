@@ -11,6 +11,13 @@ import 'models.dart';
 const overcomeStreak = 3, learnedStreak = 2, relapseBoost = 2;
 const halfLifeGames = 40, recentGames = 30;
 
+/// Um tipo de erro perde metade do peso a cada [cleanHalfLife] partidas sem ele, e sai da
+/// lista depois de [cleanToOvercome].
+const cleanHalfLife = 5, cleanToOvercome = 10;
+
+/// Sem causa visível no tabuleiro: aparece na partida, mas não é ponto fraco.
+const vagueKinds = {'positional'};
+
 double recency(int age) => pow(0.5, age / halfLifeGames).toDouble();
 
 class PositionState {
@@ -77,7 +84,9 @@ class Insights {
     for (final game in games) {
       if (color.isNotEmpty && game.color != color) continue;
       for (final move in game.moves) {
-        if (move.isError && (kind.isEmpty || move.kind == kind)) yield (game: game, move: move);
+        if (move.isError && (kind.isEmpty || move.kind == kind)) {
+          yield (game: game, move: move);
+        }
       }
     }
   }
@@ -89,14 +98,15 @@ class Insights {
       if (color.isEmpty || game.color == color) order[game] = order.length;
     }
     final totals = <String, KindRank>{};
+    final seen = <String, Set<int>>{}; // em que partidas (0 é a mais recente) o tipo apareceu
     for (final (:game, :move) in errors(color: color)) {
+      if (vagueKinds.contains(move.kind)) continue;
       final row = totals.putIfAbsent(move.kind, () => KindRank(move.kind));
       row.count++;
+      seen.putIfAbsent(move.kind, () => {}).add(order[game]!);
       final state = states[move.position];
-      if (state == null || !state.overcome) {
-        final boost = state != null && state.relapse ? relapseBoost : 1;
-        row.score += recency(_ages[game]!) * pow(0.5, state?.cleanStreak ?? 0) * boost;
-      }
+      // Acertos seguidos valem para a posição repetida: superada, ela deixa de pesar.
+      if (state == null || !state.overcome) row.score += recency(_ages[game]!);
       if (state != null && state.relapse) row.relapse = true;
       if (order[game]! < recentGames) {
         row.recent++;
@@ -104,17 +114,17 @@ class Insights {
         row.previous++;
       }
     }
-    final enough = order.length > recentGames;
-    final active = [
-      for (final row in totals.values)
-        if (row.score > 0 && (row.recent > 0 || !enough)) row,
-    ];
-    for (final row in active) {
-      // Um tipo que sumiu por um bloco inteiro de partidas e voltou a aparecer.
-      final older = row.count - row.recent - row.previous;
-      if (order.length > 2 * recentGames && row.recent > 0 && row.previous == 0 && older > 1) {
-        row.relapse = true;
+    for (final row in totals.values) {
+      final ages = seen[row.kind]!.toList()..sort();
+      final clean = ages.first;
+      row.score *= pow(0.5, clean / cleanHalfLife);
+      if (clean >= cleanToOvercome) row.score = 0;
+      // Sumiu por partidas suficientes para contar como aprendido, e voltou.
+      for (var i = 1; i < ages.length && ages[i - 1] < cleanToOvercome; i++) {
+        if (ages[i] - ages[i - 1] > cleanToOvercome) row.relapse = true;
       }
+      // A recaída dobra o peso uma vez só: chama atenção sem prender o topo da lista.
+      if (row.relapse) row.score *= relapseBoost;
       if (order.length >= 2 * recentGames) {
         if (row.previous > 0 && row.recent <= row.previous * 0.75) {
           row.trend = 'down';
@@ -123,9 +133,11 @@ class Insights {
         }
       }
     }
-    // Recaídas primeiro: é o que precisa de atenção antes que vire hábito de novo.
+    final active = [
+      for (final row in totals.values)
+        if (row.score > 0) row,
+    ];
     active.sort((a, b) {
-      if (a.relapse != b.relapse) return a.relapse ? -1 : 1;
       if (a.score != b.score) return b.score.compareTo(a.score);
       if (a.count != b.count) return b.count - a.count;
       return a.kind.compareTo(b.kind);
@@ -166,7 +178,9 @@ class Insights {
       rows.add(Repeated(worst, reached[entry.key]!.length, entry.value.length, state, seen));
     }
     rows.sort((a, b) {
-      if (a.state.score != b.state.score) return b.state.score.compareTo(a.state.score);
+      if (a.state.score != b.state.score) {
+        return b.state.score.compareTo(a.state.score);
+      }
       if (a.errors != b.errors) return b.errors - a.errors;
       return b.example.move.loss.compareTo(a.example.move.loss);
     });
@@ -177,7 +191,9 @@ class Insights {
   Takeaway? takeaway(Game game) {
     Move? worst;
     var worstRelapse = false;
-    for (final move in game.moves.where((m) => m.isError)) {
+    final errors = game.moves.where((m) => m.isError).toList();
+    final concrete = errors.where((m) => !vagueKinds.contains(m.kind));
+    for (final move in concrete.isEmpty ? errors : concrete) {
       final relapse = states[move.position]?.relapse ?? false;
       // Para a lição da partida, uma recaída vale mais que um erro maior e isolado.
       if (worst == null ||
@@ -234,7 +250,7 @@ class Step {
 }
 
 /// Nestes tipos nada é punido na hora: o erro foi deixar passar uma chance.
-const _missed = {'missed_mate', 'missed_capture', 'missed_tactic'};
+const _missed = {'missed_mate', 'missed_capture', 'missed_tactic', 'missed_pawn'};
 
 List<Step> steps(Move move) {
   final pos = fromFen(move.fen);
@@ -298,14 +314,22 @@ String _flaw(Move move) {
   final d = move.detail;
   switch (move.kind) {
     case 'hung_piece':
+    case 'ignored_threat':
       final where = '${noun(d['piece'], 'seu')} em ${d['square']}';
       if (d['moved_there'] == true) {
         final end = noun(d['piece'], 'o').startsWith('a ') ? 'a' : 'o';
         return '${where[0].toUpperCase()}${where.substring(1)} pode ser capturad$end. $drop';
       }
+      if (move.kind == 'ignored_threat') {
+        return 'Mas $where já estava sob ataque. $drop';
+      }
       return 'Com isso, $where fica sem defesa suficiente. $drop';
     case 'missed_capture':
       return 'Mas ${noun(d['piece'], 'o')} em ${d['square']} estava de graça. $drop';
+    case 'lost_pawn':
+      return 'Isso entrega um peão. $drop';
+    case 'missed_pawn':
+      return 'Mas o peão em ${d['square']} podia ser ganho. $drop';
     case 'missed_mate':
       return 'Mas havia mate em ${d['mate_in']}. $drop';
     default:
@@ -317,6 +341,7 @@ String _punishment(Move move) {
   final d = move.detail;
   switch (move.kind) {
     case 'hung_piece':
+    case 'ignored_threat':
       return 'Você perde ${noun(d['piece'], 'o')} sem compensação suficiente.';
     case 'allowed_fork':
       final targets = [
@@ -324,6 +349,8 @@ String _punishment(Move move) {
       ];
       final last = targets.removeLast();
       return 'Ela ataca ao mesmo tempo ${targets.join(', ')} e $last.';
+    case 'lost_pawn':
+      return 'Você fica com um peão a menos.';
     case 'allowed_tactic':
       return 'É o começo de uma sequência que ganha material.';
     case 'allowed_mate':
@@ -343,6 +370,8 @@ String _reward(Move move) {
       return 'Ganha ${noun(move.detail['piece'], 'o')} com segurança.';
     case 'missed_tactic':
       return 'É o começo de uma sequência que ganha material.';
+    case 'missed_pawn':
+      return 'Ganha um peão com segurança.';
     default:
       return 'Ele mantém a sua chance de vitória em ${move.winBefore.round()}%.';
   }

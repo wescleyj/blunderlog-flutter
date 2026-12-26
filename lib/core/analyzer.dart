@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart' hide Move;
 
 import 'board.dart';
 import 'classify.dart' as classify;
+import 'diagnose.dart';
 import 'engine.dart';
 import 'models.dart';
 import 'pgn.dart';
@@ -73,36 +74,28 @@ Future<Move> analyzeMove(PlayedMove item, Engine engine, Effort effort) async {
     loss = lossOf(before, reply);
   }
 
-  final gamePhase = classify.phase(pos);
-  var level = classify.severity(loss);
-  classify.Kind found = (name: '', detail: const {});
+  // Aqui só se mede. Julgar é com `diagnose`, que pode ser refeito sem o motor.
+  final keep = loss >= rawFloor;
   var shown = before;
-  if (level.isNotEmpty) {
-    final counts = level != 'inaccuracy';
-    if (counts) shown = await recommend(engine, pos, before, deep, uci);
-    found = classify.kind(pos, item.move, shown, reply, gamePhase);
-    final obvious = found.name == 'hung_piece' || found.name == 'allowed_mate';
-    if (counts && !obvious && await shallowLoss(engine, pos, after) < classify.inaccuracy) {
-      // Só um cálculo longo enxerga este erro: anota, mas não vira lição.
-      level = 'inaccuracy';
-    }
+  double? shallow;
+  if (loss >= teachFloor) {
+    shown = await recommend(engine, pos, before, deep, uci);
+    shallow = await shallowLoss(engine, pos, after);
   }
-  return Move(
-    ply: item.ply,
+  final raw = (
     fen: pos.fen,
     uci: uci,
-    phase: gamePhase,
-    clockBefore: item.clockBefore,
-    secondsSpent: item.secondsSpent,
+    phase: classify.phase(pos),
     winBefore: before.winFor(me),
     winAfter: reply.winFor(me),
     loss: loss,
-    severity: level,
-    kind: found.name,
-    detail: found.detail,
-    bestLine: level.isEmpty ? const [] : shown.line.take(classify.linePlies).toList(),
-    replyLine: level.isEmpty ? const [] : reply.line.take(classify.linePlies).toList(),
+    mateBefore: before.mateFor(me),
+    mateAfter: reply.mateFor(me),
+    shallowLoss: shallow,
+    bestLine: keep ? shown.line.take(classify.rawPlies).toList() : const <String>[],
+    replyLine: keep ? reply.line.take(classify.rawPlies).toList() : const <String>[],
   );
+  return Move.diagnosed(item.ply, raw, item.clockBefore, item.secondsSpent);
 }
 
 /// Quanto o lance parece custar para quem só olha poucos lances à frente.

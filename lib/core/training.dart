@@ -108,9 +108,11 @@ Future<Answer> judge(Move move, String? uci, Future<Evaluation> Function(Positio
   final found = classify.kind(
     pos,
     attempt,
-    Evaluation(0, null, move.bestLine),
-    reply,
-    classify.phase(pos),
+    best: move.bestLine,
+    reply: reply.line,
+    mateBefore: move.mateBefore,
+    mateAfter: reply.mateFor(pos.turn),
+    gamePhase: classify.phase(pos),
   );
   final wrong = Move(
     ply: move.ply,
@@ -124,7 +126,7 @@ Future<Answer> judge(Move move, String? uci, Future<Evaluation> Function(Positio
     kind: found.name,
     detail: found.detail,
     bestLine: move.bestLine,
-    replyLine: reply.line.take(classify.linePlies).toList(),
+    replyLine: reply.line.take(classify.rawPlies).toList(),
   );
   final story = {for (final s in steps(wrong)) s.key: s.text};
   final played = story['played']!;

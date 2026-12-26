@@ -1,11 +1,13 @@
 import 'package:blunderlog/core/board.dart';
 import 'package:blunderlog/core/chesscom.dart';
 import 'package:blunderlog/core/classify.dart';
+import 'package:blunderlog/core/diagnose.dart';
+import 'package:blunderlog/core/models.dart';
 import 'package:blunderlog/core/engine.dart';
 import 'package:blunderlog/core/insights.dart';
 import 'package:blunderlog/core/openings.dart';
 import 'package:blunderlog/core/pgn.dart';
-import 'package:dartchess/dartchess.dart';
+import 'package:dartchess/dartchess.dart' hide Move;
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 
 import 'support/data.dart';
@@ -15,16 +17,19 @@ Kind found(
   String played, {
   List<String> best = const [],
   List<String> reply = const [],
-  Evaluation? before,
-  Evaluation? after,
+  int? mateBefore,
+  int? mateAfter,
+  String phase = 'middlegame',
 }) {
   final pos = fromFen(fen);
   return kind(
     pos,
     parseUci(pos, played)!,
-    before ?? Evaluation(50, null, best),
-    after ?? Evaluation(20, null, reply),
-    'middlegame',
+    best: best,
+    reply: reply,
+    mateBefore: mateBefore,
+    mateAfter: mateAfter,
+    gamePhase: phase,
   );
 }
 
@@ -59,9 +64,9 @@ void main() {
 
     test('mate perdido e mate permitido', () {
       const fen = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1';
-      final missed = found(fen, 'h2h3', best: ['a1a8'], before: const Evaluation(100, 1));
+      final missed = found(fen, 'h2h3', best: ['a1a8'], mateBefore: 1);
       expect((missed.name, missed.detail['mate_in']), ('missed_mate', 1));
-      final allowed = found(fen, 'h2h3', after: const Evaluation(0, -2));
+      final allowed = found(fen, 'h2h3', mateAfter: -2);
       expect((allowed.name, allowed.detail['mate_in']), ('allowed_mate', 2));
     });
 
@@ -73,6 +78,72 @@ void main() {
       expect([4.9, 5.0, 10.0, 15.0].map(severity), ['', 'inaccuracy', 'mistake', 'blunder']);
       expect(phase(Chess.initial), 'opening');
       expect(phase(fromFen('4k3/pppp4/8/8/8/8/PPPP4/R3K3 w - - 0 30')), 'endgame');
+    });
+  });
+
+  group('regras calibradas', () {
+    test('peça já atacada é ameaça ignorada; levada até lá é peça pendurada', () {
+      // A torre em a1 já estava sob o bispo de e5.
+      final ignored = found('4k3/8/8/4b3/8/8/7P/R3K3 w - - 0 1', 'h2h3', reply: ['e5a1']);
+      expect((ignored.name, ignored.detail['square']), ('ignored_threat', 'a1'));
+    });
+
+    test('peão solto que dava para ganhar, e peão entregue', () {
+      const fen = '4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1';
+      expect(found(fen, 'e1e2', best: ['c3d5']).name, 'missed_pawn');
+      final traded = found('4k3/8/8/4p3/8/2P5/3P4/4K3 w - - 0 1', 'd2d4', reply: ['e5d4', 'c3d4']);
+      expect(traded.name, isNot('lost_pawn')); // a troca devolve o peão
+      final given = found('4k3/8/8/4p3/8/8/3P4/4K3 w - - 0 1', 'd2d4', reply: ['e5d4']);
+      expect(given.name, 'lost_pawn');
+    });
+
+    test('sem causa visível não vira lição de abertura nem de final', () {
+      final opening = found(Chess.initial.fen, 'a2a3', phase: 'opening');
+      expect(opening.name, 'positional');
+      final queen = found(
+        'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+        'd1h5',
+        phase: 'opening',
+      );
+      expect(queen.name, 'opening_principles');
+      const ending = '4k3/8/8/8/8/8/4P3/R3K3 w - - 0 1';
+      expect(found(ending, 'a1a2', best: ['e1d2'], phase: 'endgame').name, 'endgame_technique');
+      expect(found(ending, 'a1a2', best: ['a1b1'], phase: 'endgame').name, 'positional');
+    });
+
+    test('queda em posição que continua ganha não vira erro', () {
+      Raw raw(double before, double after) => (
+        fen: '4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1',
+        uci: 'e1f1',
+        phase: 'middlegame',
+        winBefore: before,
+        winAfter: after,
+        loss: before - after,
+        mateBefore: null,
+        mateAfter: null,
+        shallowLoss: before - after,
+        bestLine: const ['d2d5'],
+        replyLine: const [],
+      );
+      expect(diagnose(raw(100, 86)).severity, 'inaccuracy');
+      expect(diagnose(raw(99, 83)).severity, 'blunder');
+      expect(diagnose(raw(60, 40)).severity, 'blunder');
+    });
+
+    test('lance salvo por uma regra antiga é reclassificado na carga', () {
+      final old = played(1, true).moves.single.toJson()
+        ..remove('rules')
+        ..addAll({'kind': 'positional', 'winBefore': 100.0, 'winAfter': 86.0, 'loss': 14.0});
+      final loaded = Move.fromJson(old);
+      expect((loaded.kind, loaded.severity), ('missed_capture', 'inaccuracy'));
+      expect(Move.fromJson(loaded.toJson()).toJson(), loaded.toJson());
+    });
+
+    test('um tipo some depois de dez partidas sem ele e volta como recaída', () {
+      final history = [played(1, true), for (var n = 2; n <= 11; n++) played(n, false)];
+      expect(Insights(history).ranking(), isEmpty);
+      history.add(played(12, true));
+      expect(Insights(history).ranking().single.relapse, isTrue);
     });
   });
 
