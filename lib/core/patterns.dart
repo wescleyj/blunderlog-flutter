@@ -10,7 +10,6 @@ import 'openings.dart';
 const _minOpeningGames = 3, _minMoves = 30, _minTrendGames = 10, _minCount = 5;
 const _clearRatio = 1.25, _trendRatio = 0.10;
 const _winning = 80;
-const _fast = 5, _slow = 20; // segundos
 String get _howRate => tr(
   'Erros a cada 100 lances seus. Conta como erro o lance que derruba sua chance de vitória '
       'em 10 pontos ou mais.',
@@ -44,7 +43,11 @@ class Question {
     this.trainPhase = '',
     this.verdict = Verdict.unknown,
     this.tile,
+    this.scope = '',
+    this.facts = const [],
   });
+  final String scope; // de que partidas a resposta fala
+  final List<String> facts; // números soltos, abaixo das barras
   final Verdict verdict;
   final Tile? tile; // só quando há o que mostrar
   final String key, title, answer, advice, how;
@@ -103,7 +106,7 @@ List<Question> patterns(Iterable<Game> games, {String color = '', int? recent}) 
   return [
     _phases(moves),
     _pieces(moves),
-    _speed(moves),
+    _speed(chosen),
     _clock(chosen),
     _openings(chosen),
     if (color.isEmpty) _color(chosen),
@@ -268,26 +271,84 @@ Question _pieces(List<Move> moves) {
   );
 }
 
-Question _speed(List<Move> moves) {
+/// O ritmo mais jogado. As contas de tempo olham só ele: 5 segundos numa partida de 1 minuto
+/// e numa de 10 não são a mesma pressa.
+typedef _Rhythm = ({List<Game> games, int base, String label});
+
+bool _timed(Game g) => (g.baseSeconds ?? 0) > 0 && g.moves.any((m) => m.clockBefore != null);
+
+_Rhythm? _rhythm(List<Game> games) {
+  final groups = <(int, int), List<Game>>{};
+  for (final g in games.where(_timed)) {
+    groups.putIfAbsent((g.baseSeconds!, g.increment), () => []).add(g);
+  }
+  if (groups.isEmpty) return null;
+  // As partidas vêm da mais antiga à mais nova: no empate fica o ritmo da mais recente.
+  final top = groups.values.reduce(
+    (a, b) =>
+        b.length > a.length || (b.length == a.length && b.last.playedAt.isAfter(a.last.playedAt))
+        ? b
+        : a,
+  );
+  final base = top.first.baseSeconds!, increment = top.first.increment;
+  final name = switch (top.last.timeClass) {
+    'bullet' || 'ultraBullet' => 'Bullet',
+    'blitz' => tr('Blitz', 'Blitz'),
+    'rapid' => tr('Rápida', 'Rapid'),
+    'classical' => tr('Clássica', 'Classical'),
+    _ => '',
+  };
+  final time = '${_duration(base.toDouble())}${increment > 0 ? ' +$increment s' : ''}';
+  final count = _plural(top.length, tr('partida', 'game'), tr('partidas', 'games'));
+  return (games: top, base: base, label: [if (name.isNotEmpty) name, time, count].join(' · '));
+}
+
+/// "6 s", "0,5 s", "2 min 50 s".
+String _duration(double seconds) {
+  if (seconds < 3) return '${decimal((seconds * 10).round() / 10)} s';
+  final whole = seconds.round();
+  if (whole < 60) return '$whole s';
+  return whole % 60 == 0 ? '${whole ~/ 60} min' : '${whole ~/ 60} min ${whole % 60} s';
+}
+
+double _median(List<double> values) {
+  final sorted = [...values]..sort();
+  final half = sorted.length ~/ 2;
+  return sorted.length.isOdd ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+}
+
+Question _speed(List<Game> games) {
+  final rhythm = _rhythm(games);
+  final base = rhythm?.base ?? 600;
+  // Numa partida de 10 minutos: menos de 5 s é rápido, 20 s ou mais é pensado.
+  final fast = base / 120, slow = base / 30;
+  final moves = [for (final g in rhythm?.games ?? const <Game>[]) ...g.moves];
   final items = _rates(
     moves,
     (m) => m.secondsSpent == null
         ? null
-        : m.secondsSpent! < _fast
+        : m.secondsSpent! < fast
         ? 'fast'
-        : m.secondsSpent! < _slow
+        : m.secondsSpent! < slow
         ? 'mid'
         : 'slow',
     [
-      ('fast', tr('Menos de $_fast s', 'Under $_fast s'), tr('lances rápidos', 'quick moves')),
+      (
+        'fast',
+        tr('Menos de ${_duration(fast)}', 'Under ${_duration(fast)}'),
+        tr('lances rápidos', 'quick moves'),
+      ),
       (
         'mid',
-        tr('De $_fast a $_slow s', '$_fast to $_slow s'),
+        tr(
+          'De ${_duration(fast)} a ${_duration(slow)}',
+          '${_duration(fast)} to ${_duration(slow)}',
+        ),
         tr('um tempo de conferência', 'time to double-check'),
       ),
       (
         'slow',
-        tr('$_slow s ou mais', '$_slow s or more'),
+        tr('${_duration(slow)} ou mais', '${_duration(slow)} or more'),
         tr('lances pensados', 'thought-out moves'),
       ),
     ],
@@ -299,35 +360,78 @@ Question _speed(List<Move> moves) {
       ),
       advice = '';
   var verdict = Verdict.unknown;
+  var marked = _worst(items);
   Tile? tile;
-  if (values.containsKey('fast') && values.length >= 2) {
-    final calm = (values['mid'] ?? values['slow'])!;
-    verdict = Verdict.ok;
-    if (calm > 0 && values['fast']! >= calm * _clearRatio) {
-      verdict = Verdict.problem;
-      tile = (
-        label: tr('Pressa', 'Rushing'),
-        value: '${decimal(values['fast']! / calm)}×',
-        caption: tr('mais erros nos lances rápidos', 'more errors on quick moves'),
-      );
-      answer = tr(
-        'Sim: nos lances rápidos você erra ${decimal(values['fast']! / calm)} vezes mais.',
-        'Yes: on quick moves you err ${decimal(values['fast']! / calm)} times more.',
-      );
-      advice = tr(
-        'Segure a mão por $_fast segundos e olhe as capturas do adversário.',
-        "Hold your hand for $_fast seconds and look at your opponent's captures.",
-      );
-    } else {
-      answer = tr(
-        'Pressa não é o que mais pesa: você erra também quando para e pensa.',
-        "Rushing isn't the main issue: you also err when you stop and think.",
-      );
-      advice = tr(
-        'Use o tempo para uma pergunta fixa: o que ele captura se eu jogar isso?',
-        'Spend that time on one fixed question: what can they take if I play this?',
+  final facts = <String>[];
+  final blunders = [
+    for (final m in moves)
+      if (m.severity == 'blunder' && m.secondsSpent != null && m.clockBefore != null) m,
+  ];
+  final calm = values['mid'] ?? values['slow'];
+  final rushing = (values['fast'] ?? 0) >= (calm ?? double.infinity) * _clearRatio && calm! > 0;
+  final spent = blunders.length < _minCount
+      ? null
+      : _median([for (final m in blunders) m.secondsSpent!]);
+  // Pouco pensado para o ritmo, e com mais da metade do relógio ainda na mão.
+  final early =
+      spent != null &&
+      spent < base / 40 &&
+      _median([for (final m in blunders) m.clockBefore! / base]) > 0.5;
+  if (rushing) {
+    final ratio = decimal(values['fast']! / calm);
+    verdict = Verdict.problem;
+    tile = (
+      label: tr('Pressa', 'Rushing'),
+      value: '$ratio×',
+      caption: tr('mais erros nos lances rápidos', 'more errors on quick moves'),
+    );
+    answer = tr(
+      'Sim: nos lances rápidos você erra $ratio vezes mais.',
+      'Yes: on quick moves you err $ratio times more.',
+    );
+    advice = tr(
+      'Segure a mão por ${_duration(fast)} e olhe as capturas do adversário.',
+      "Hold your hand for ${_duration(fast)} and look at your opponent's captures.",
+    );
+  } else if (early) {
+    verdict = Verdict.problem;
+    marked = -1;
+    tile = (
+      label: tr('Pressa', 'Rushing'),
+      value: _duration(spent),
+      caption: tr(
+        'pensados antes de um erro grave, numa partida de ${_duration(base.toDouble())}',
+        'of thought before a blunder, in a ${_duration(base.toDouble())} game',
+      ),
+    );
+    answer = tr(
+      'Antes de um erro grave você pensa ${_duration(spent)}, ainda com mais da metade do '
+          'relógio.',
+      'Before a blunder you think for ${_duration(spent)}, with more than half of your clock left.',
+    );
+    advice = tr(
+      'Quando a posição complicar, pare: há tempo. Veja os xeques e as capturas do adversário.',
+      "When the position gets sharp, stop: you have time. Look at your opponent's checks and "
+          'captures.',
+    );
+    if ((calm ?? 0) > (values['fast'] ?? 100)) {
+      facts.add(
+        tr(
+          'Você erra mais nos lances demorados porque são os difíceis.',
+          'You err more on slow moves because those are the hard ones.',
+        ),
       );
     }
+  } else if (values.containsKey('fast') && calm != null) {
+    verdict = Verdict.ok;
+    answer = tr(
+      'Pressa não é o que mais pesa: você erra também quando para e pensa.',
+      "Rushing isn't the main issue: you also err when you stop and think.",
+    );
+    advice = tr(
+      'Use o tempo para uma pergunta fixa: o que ele captura se eu jogar isso?',
+      'Spend that time on one fixed question: what can they take if I play this?',
+    );
   }
   return Question(
     'speed',
@@ -335,30 +439,63 @@ Question _speed(List<Move> moves) {
     answer,
     advice,
     tr(
-      '$_howRate Separados pelo tempo que você gastou no lance.',
-      '$_howRate Split by the time you spent on the move.',
+      '$_howRate Separados pelo tempo gasto no lance, no ritmo que você mais joga.',
+      '$_howRate Split by the time spent on the move, in the time control you play most.',
     ),
     items,
-    marked: _worst(items),
+    marked: marked,
     verdict: verdict,
     tile: tile,
+    scope: rhythm?.label ?? '',
+    facts: facts,
   );
 }
 
+final _clockTag = RegExp(r'\[%clk (\d+):(\d+):([\d.]+)\]');
+
+/// Quanto durou a partida, pelos dois últimos relógios. Nulo sem eles.
+double? _length(Game game) {
+  final tags = _clockTag.allMatches(game.pgn).toList();
+  if (tags.length < 2) return null;
+  double seconds(RegExpMatch t) =>
+      int.parse(t[1]!) * 3600 + int.parse(t[2]!) * 60 + (double.tryParse(t[3]!) ?? 0);
+  final used =
+      2.0 * game.baseSeconds! +
+      game.increment * tags.length -
+      seconds(tags.last) -
+      seconds(tags[tags.length - 2]);
+  return used > 0 ? used : null;
+}
+
+/// Parte do relógio que sobrou quando a partida acabou.
+double? _left(Game game) {
+  final last = game.moves.lastOrNull;
+  if (last?.clockBefore == null || last?.secondsSpent == null) return null;
+  final after = last!.clockBefore! - last.secondsSpent! + game.increment;
+  return (after / game.baseSeconds!).clamp(0, 1).toDouble();
+}
+
+/// Derrota em que o relógio não foi o motivo.
+bool _lostOnBoard(Game game) {
+  final how = _termination.firstMatch(game.pgn)?[1]?.toLowerCase() ?? '';
+  return game.result == 'loss' && !how.contains('on time') && !how.contains('abandoned');
+}
+
 Question _clock(List<Game> games) {
+  final rhythm = _rhythm(games);
+  final mine = rhythm?.games ?? const <Game>[];
   final bucket = <Move, String>{
-    for (final g in games)
-      if ((g.baseSeconds ?? 0) > 0)
-        for (final m in g.moves)
-          if (m.clockBefore != null)
-            m: m.clockBefore! / g.baseSeconds! >= 0.5
-                ? 'high'
-                : m.clockBefore! / g.baseSeconds! >= 0.2
-                ? 'mid'
-                : 'low',
+    for (final g in mine)
+      for (final m in g.moves)
+        if (m.clockBefore != null)
+          m: m.clockBefore! / g.baseSeconds! >= 0.5
+              ? 'high'
+              : m.clockBefore! / g.baseSeconds! >= 0.2
+              ? 'mid'
+              : 'low',
   };
   final left = tr('do tempo inicial no relógio', 'of the starting time left');
-  final items = _rates(bucket.keys, (m) => bucket[m], [
+  var items = _rates(bucket.keys, (m) => bucket[m], [
     ('high', tr('Mais da metade', 'More than half'), left),
     ('mid', tr('De 20% a 50%', '20% to 50%'), left),
     ('low', tr('Menos de 20%', 'Under 20%'), left),
@@ -368,47 +505,128 @@ Question _clock(List<Game> games) {
         'Ainda não há lances suficientes em cada faixa de tempo.',
         'Not enough moves in each time range yet.',
       ),
-      advice = '';
+      advice = '',
+      how = tr(
+        '$_howRate O tempo é o que havia quando você começou a pensar no lance.',
+        '$_howRate The time is what you had when you started thinking about the move.',
+      );
   var verdict = Verdict.unknown;
+  var percent = false;
+  var marked = _worst(items);
   Tile? tile;
-  if (values.containsKey('high') && values.length >= 2) {
-    final short = (values['low'] ?? values['mid'])!, calm = values['high']!;
+  final facts = <String>[];
+  final short = values['low'] ?? values['mid'], calm = values['high'];
+  final pressed = short != null && calm != null && calm > 0 && short >= calm * _clearRatio;
+  final lost = [for (final g in mine.where(_lostOnBoard)) ?_left(g)];
+  if (pressed) {
     final label = values.containsKey('low')
         ? tr('menos de 20%', 'under 20%')
         : tr('menos da metade', 'under half');
-    verdict = Verdict.ok;
-    if (calm > 0 && short >= calm * _clearRatio) {
+    final ratio = decimal(short / calm);
+    verdict = Verdict.problem;
+    tile = (
+      label: tr('Relógio', 'Clock'),
+      value: '$ratio×',
+      caption: tr('mais erros com $label do tempo', 'more errors with $label of your time'),
+    );
+    answer = tr(
+      'O relógio pesa: com $label do tempo, você erra $ratio vezes mais.',
+      'The clock matters: with $label of your time, you err $ratio times more.',
+    );
+    advice = tr(
+      'Gaste menos nos lances fáceis do começo. Jogar com incremento também ajuda.',
+      'Spend less on the easy early moves. Playing with increment helps too.',
+    );
+  } else if (lost.length >= _minCount) {
+    final half = lost.where((v) => v > 0.5).length;
+    final some = lost.where((v) => v >= 0.2 && v <= 0.5).length;
+    final total = lost.length;
+    Bar bar(String label, int n) => Bar(
+      label,
+      tr('$n de $total derrotas', '$n of $total losses'),
+      (100 * n / total).roundToDouble(),
+    );
+    items = [
+      bar(tr('Sobrou mais da metade', 'More than half left'), half),
+      bar(tr('Sobrou de 20% a 50%', '20% to 50% left'), some),
+      bar(tr('Sobrou menos de 20%', 'Under 20% left'), total - half - some),
+    ];
+    percent = true;
+    how = tr(
+      'Quanto do relógio sobrava no fim das derrotas que não foram por tempo nem abandono.',
+      'How much clock was left at the end of losses that were not on time or abandoned.',
+    );
+    final typical = (100 * _median(lost)).round();
+    if (_median(lost) > 0.5) {
       verdict = Verdict.problem;
+      marked = 0;
       tile = (
         label: tr('Relógio', 'Clock'),
-        value: '${decimal(short / calm)}×',
-        caption: tr('mais erros com $label do tempo', 'more errors with $label of your time'),
+        value: '$typical%',
+        caption: tr('do tempo ainda sobrando quando você perde', 'of your time left when you lose'),
       );
       answer = tr(
-        'O relógio pesa: com $label do tempo, você erra ${decimal(short / calm)} vezes mais.',
-        'The clock matters: with $label of your time, you err ${decimal(short / calm)} times more.',
+        'Dava para pensar mais: em $half de $total derrotas sem ser por tempo, sobrou mais da '
+            'metade do relógio.',
+        'There was time to think: in $half of $total losses not on time, more than half of the '
+            'clock was left.',
       );
       advice = tr(
-        'Gaste menos nos lances fáceis do começo. Jogar com incremento também ajuda.',
-        'Spend less on the easy early moves. Playing with increment helps too.',
+        'Nos lances com xeque ou captura no ar, gaste o tempo que está sobrando.',
+        'When checks or captures are around, spend the time you have left over.',
       );
-    } else if (calm > 0 && short <= calm / _clearRatio) {
+    } else {
+      verdict = Verdict.ok;
+      marked = -1;
+      answer = tr(
+        'Nas derrotas você usa o relógio: costumam sobrar $typical% do tempo.',
+        'In your losses you use the clock: typically $typical% of the time is left.',
+      );
+    }
+  } else if (calm != null && short != null) {
+    verdict = Verdict.ok;
+    if (calm > 0 && short <= calm / _clearRatio) {
       answer = tr(
         'O relógio não é o seu problema: você erra menos quando o tempo aperta.',
         "The clock isn't your problem: you err less when time is short.",
-      );
-      advice = tr(
-        'Use melhor o tempo que você já tem no começo da partida.',
-        'Make better use of the time you have early in the game.',
       );
     } else {
       answer = tr(
         'Você erra quase o mesmo com muito ou pouco tempo.',
         'You err about the same with plenty or little time.',
       );
-      advice = tr(
-        'O problema está no que você confere antes de jogar, não na pressa.',
-        'The issue is what you check before moving, not the hurry.',
+    }
+    advice = tr(
+      'O problema está no que você confere antes de jogar, não na pressa.',
+      'The issue is what you check before moving, not the hurry.',
+    );
+  }
+  if (rhythm != null && verdict != Verdict.unknown) {
+    final used = [
+      for (final g in mine)
+        if (_left(g) case final rest?) (1 - rest) * rhythm.base,
+    ];
+    final won = [for (final g in mine.where((g) => g.result == 'win')) ?_left(g)];
+    final long = [for (final g in mine) ?_length(g)];
+    final initial = _duration(rhythm.base.toDouble());
+    if (used.isNotEmpty) {
+      facts.add(
+        tr(
+          'Você costuma usar ${_duration(_median(used))} dos seus $initial.',
+          'You typically use ${_duration(_median(used))} of your $initial.',
+        ),
+      );
+    }
+    if (won.length >= _minCount) {
+      final typical = (100 * _median(won)).round();
+      facts.add(tr('Nas vitórias sobram $typical%.', 'In wins, $typical% is left.'));
+    }
+    if (long.isNotEmpty) {
+      facts.add(
+        tr(
+          'A partida inteira costuma durar ${_duration(_median(long))}.',
+          'A whole game typically lasts ${_duration(_median(long))}.',
+        ),
       );
     }
   }
@@ -417,14 +635,14 @@ Question _clock(List<Game> games) {
     tr('Relógio', 'Clock'),
     answer,
     advice,
-    tr(
-      '$_howRate O tempo é o que havia quando você começou a pensar no lance.',
-      '$_howRate The time is what you had when you started thinking about the move.',
-    ),
+    how,
     items,
-    marked: _worst(items),
+    percent: percent,
+    marked: marked,
     verdict: verdict,
     tile: tile,
+    scope: rhythm?.label ?? '',
+    facts: facts,
   );
 }
 

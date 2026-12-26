@@ -42,8 +42,7 @@ Game mixed(int n) {
     status: GameStatus.done,
     deep: true,
     moves: [
-      for (var i = 0; i < 8; i++)
-        move(i, 'opening', hung: i == 0 || (i == 1 && month == 10)),
+      for (var i = 0; i < 8; i++) move(i, 'opening', hung: i == 0 || (i == 1 && month == 10)),
       for (var i = 8; i < 18; i++) move(i, 'middlegame', before: n % 2 == 0 ? 85 : 50),
       for (var i = 18; i < 24; i++) move(i, 'endgame'),
     ],
@@ -129,5 +128,55 @@ void main() {
       await tester.ensureVisible(find.text(color));
       await tester.pumpAndSettle();
     }
+  });
+
+  test('relógio e pressa: tempo que sobra nas derrotas e pensado antes do erro grave', () {
+    Game timed(int n, {int base = 600}) {
+      final game = mixed(n);
+      return Game(
+        id: 't$base-$n',
+        url: '',
+        pgn: '[Termination "rival won by resignation"]\n1. e4 {[%clk 0:08:00]} e5 {[%clk 0:09:00]}',
+        color: game.color,
+        result: 'loss',
+        opponent: 'rival',
+        timeClass: base == 600 ? 'rapid' : 'bullet',
+        baseSeconds: base,
+        increment: 0,
+        opening: game.opening,
+        playedAt: game.playedAt,
+        status: GameStatus.done,
+        moves: [
+          for (final m in game.moves)
+            Move(
+              ply: m.ply,
+              fen: m.fen,
+              uci: m.uci,
+              phase: m.phase,
+              winBefore: m.winBefore,
+              winAfter: m.winAfter,
+              loss: m.loss,
+              severity: m.severity,
+              kind: m.kind,
+              detail: m.detail,
+              clockBefore: base * 0.9,
+              secondsSpent: base / 100,
+            ),
+        ],
+      );
+    }
+
+    final games = [
+      for (var n = 0; n < 20; n++) timed(n),
+      for (var n = 0; n < 6; n++) timed(n, base: 60),
+    ];
+    final found = {for (final q in patterns(games)) q.key: q};
+    final clock = found['clock']!, speed = found['speed']!;
+    expect(clock.tile!.value, '89%');
+    expect(clock.answer, contains('20 de 20'));
+    expect(clock.scope, 'Rápida · 10 min · 20 partidas');
+    expect(clock.facts, contains('A partida inteira costuma durar 3 min.'));
+    expect(speed.tile!.value, '6 s');
+    expect(speed.scope, clock.scope);
   });
 }
