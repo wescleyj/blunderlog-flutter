@@ -22,7 +22,7 @@ sem sacrifício) em 35% e o melhor lance do motor em 32%. É uma amostra de uma 
 ## Como roda
 
 A rede tem 1,3 MB e é calculada em Dart (`lib/core/maia.dart`), em outro isolate, sem motor
-extra. Só é chamada nos lances com erro que têm mais de um bom lance. Os números conferem com os do
+extra. Ela só é carregada quando a primeira análise precisa, para o app abrir sem esperar por isso. Só é chamada nos lances com erro que têm mais de um bom lance. Os números conferem com os do
 [Leela Chess Zero](https://lczero.org) (`test/maia_test.dart`).
 
 ## Origem e licença

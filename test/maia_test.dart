@@ -54,6 +54,21 @@ void main() {
     }
   });
 
+  test('a rede só é carregada quando a análise pede, e uma vez só', () async {
+    var loads = 0;
+    final human = lazyMaia(() async {
+      loads++;
+      return File('assets/maia-1100.pb.gz').readAsBytes();
+    });
+    expect(loads, 0);
+    await Future.wait([
+      human([Chess.initial]),
+      human([Chess.initial]),
+    ]);
+    expect((await human([Chess.initial]))['e2e4'], greaterThan(0));
+    expect(loads, 1);
+  });
+
   test('entre os lances bons, ensina o que uma pessoa mais faria; o ruim nunca', () async {
     final engine = Engine(TwoGoodMoves());
     await engine.start();

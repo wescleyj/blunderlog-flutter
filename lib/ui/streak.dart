@@ -56,6 +56,7 @@ class GoalChips extends StatelessWidget {
       for (final goal in goalOptions)
         ChoiceChip(
           label: Text('$goal'),
+          showCheckmark: false, // como os outros seletores do app
           selected: goal == value,
           onSelected: (_) => onChanged(goal),
         ),

@@ -36,6 +36,15 @@ typedef _Block = ({
 Human maiaHuman(Maia maia) =>
     (history) => Isolate.run(() => maia.policy(history));
 
+/// Só carrega a rede quando a análise precisa dela pela primeira vez, e fora da thread da tela:
+/// abrir o app não paga por isso.
+Human lazyMaia(Future<Uint8List> Function() load) {
+  Future<Human>? ready;
+  return (history) async => (await (ready ??= load().then(_parse).then(maiaHuman)))(history);
+}
+
+Future<Maia> _parse(Uint8List bytes) => Isolate.run(() => Maia.parse(bytes));
+
 class Maia {
   Maia._(this._input, this._blocks, this._policy1, this._policy);
 
@@ -95,9 +104,7 @@ int _index(Position pos, NormalMove move) {
   final flip = pos.turn == Side.black ? 56 : 0;
   final from = move.from ^ flip, to = landing(pos, move) ^ flip;
   // Para o Leela, rocar é o rei capturar a torre.
-  final target = isCastling(pos, move)
-      ? (from & 56) + ((to & 7) > (from & 7) ? 7 : 0)
-      : to;
+  final target = isCastling(pos, move) ? (from & 56) + ((to & 7) > (from & 7) ? 7 : 0) : to;
   final dr = (target >> 3) - (from >> 3), df = (target & 7) - (from & 7);
   final promotion = move.promotion;
   final int plane;
