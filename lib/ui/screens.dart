@@ -7,7 +7,9 @@ import '../core/insights.dart';
 import '../core/lessons.dart';
 import '../core/library.dart';
 import '../core/models.dart';
+import '../core/swings.dart';
 import 'flashcards.dart';
+import 'game_chart.dart';
 import 'settings.dart';
 import 'streak.dart';
 import 'theme.dart';
@@ -396,7 +398,7 @@ class GameBody extends StatelessWidget {
       final takeaway = game.status == GameStatus.done && !game.ignored
           ? library.insights.takeaway(game)
           : null;
-      final mistakes = game.moves.where((m) => m.isError).toList();
+      final timeline = game.status == GameStatus.done ? Timeline.of(game) : null;
       return ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -404,14 +406,6 @@ class GameBody extends StatelessWidget {
           Note('${game.opening.isEmpty ? '' : '${game.opening}, '}${when(game.playedAt)}'),
           if (game.ignored)
             const Note('Desconsiderada: não conta nas lições nem nos flashcards.', color: warn),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => library.setIgnored(id, !game.ignored),
-              icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 18),
-              label: Text(game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida'),
-            ),
-          ),
           if (game.status == GameStatus.pending) ...[
             Note(
               library.currentGame == id
@@ -427,6 +421,17 @@ class GameBody extends StatelessWidget {
               ),
             if (library.currentGame == id) const LinearProgressIndicator(color: brand),
           ],
+          if (timeline != null)
+            GameChart(
+              game,
+              timeline,
+              key: ValueKey(id),
+              // Ver os próprios erros marcados na curva vale como o treino do dia.
+              onErrorsSeen: () async {
+                await library.streak.completeGame();
+                if (context.mounted) offerKing(context, library.streak);
+              },
+            ),
           if (game.status == GameStatus.done)
             Note(
               '${_count(game.count('blunder'), 'erro grave', 'erros graves')}, '
@@ -452,33 +457,18 @@ class GameBody extends StatelessWidget {
               ],
             ),
           ],
-          if (mistakes.isNotEmpty) const Heading('Lance a lance'),
-          for (final move in mistakes)
-            Fold(
-              key: ValueKey('$id-${move.ply}'),
-              onOpen: () => _seen(context, game, move.ply),
-              subtitle: 'Lance ${move.moveNumber}',
-              title: lessons[move.kind]!.title,
-              aside: move.severity == 'blunder' ? 'grave' : 'erro',
-              alert: library.insights.states[move.position]?.relapse ?? false,
-              children: [Walkthrough(game: game, move: move)],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => library.setIgnored(id, !game.ignored),
+              icon: Icon(game.ignored ? Icons.undo : Icons.block, size: 18),
+              label: Text(game.ignored ? 'Voltar a considerar' : 'Desconsiderar esta partida'),
             ),
+          ),
         ],
       );
     },
   );
-}
-
-/// Erros já abertos de cada partida, enquanto o app está aberto.
-final _opened = Expando<Set<int>>();
-
-/// Ver todos os erros de uma partida vale como o treino do dia.
-Future<void> _seen(BuildContext context, Game game, int ply) async {
-  final library = context.findAncestorWidgetOfExactType<GameBody>()!.library;
-  final seen = (_opened[game] ??= {})..add(ply);
-  if (seen.length < game.moves.where((m) => m.isError).length) return;
-  await library.streak.completeGame();
-  if (context.mounted) offerKing(context, library.streak);
 }
 
 String _count(int n, String one, String many) => '$n ${n == 1 ? one : many}';

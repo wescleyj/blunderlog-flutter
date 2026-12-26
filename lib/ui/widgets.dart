@@ -67,10 +67,7 @@ class Fold extends StatelessWidget {
     this.aside,
     this.meter,
     this.alert = false,
-    this.onOpen,
   });
-
-  final VoidCallback? onOpen;
 
   final String title;
   final String? subtitle, aside;
@@ -84,9 +81,6 @@ class Fold extends StatelessWidget {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     child: ExpansionTile(
       shape: const Border(),
-      onExpansionChanged: (open) {
-        if (open) onOpen?.call();
-      },
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

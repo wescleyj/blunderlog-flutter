@@ -2,8 +2,8 @@
 
 ## Regras
 
-- **O dia conta** com 3 flashcards respondidos (certos ou errados) ou com todos os erros de uma
-  partida abertos. Sem nada vencido, há a "Revisão extra".
+- **O dia conta** com 3 flashcards respondidos (certos ou errados) ou tocando na curva de uma
+  partida até ver todos os seus erros marcados nela. Sem nada vencido, há a "Revisão extra".
 - A sequência é da pessoa, não da conta do Chess.com. Fica em `sequencia.json`, no aparelho.
 - **Humores:** radiante (10+ no dia), contente (meta feita), esperando (até 14h), impaciente
   (14h), irritado (20h), furioso (23h, com contagem até a meia-noite) e tombado (só no dia

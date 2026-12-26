@@ -48,12 +48,12 @@ foi publicada.
 | **Lições** | Os seus pontos fracos, do que mais pesa hoje ao que menos pesa, e como evitar cada um. |
 | **Flashcards** | Posições das suas partidas para você jogar o lance certo, com revisão espaçada. |
 | **Padrões** | Como você joga: fase, peças, relógio, aberturas, partidas ganhas e evolução. |
-| **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
+| **Última** | A partida mais recente num gráfico: toque onde a chance virou e veja o lance no tabuleiro. |
 | **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
 
 ## O rei e a sequência de dias
 
-Revise **3 posições** nos Flashcards (certas ou erradas), ou abra todos os erros de uma partida,
+Revise **3 posições** nos Flashcards (certas ou erradas), ou toque na curva de uma partida até ver todos os seus erros,
 e o dia conta. O widget do rei mostra a sequência e muda de humor conforme o dia passa sem
 treino. Para colocar: **Configurações → Adicionar à tela inicial**, ou segure um espaço vazio da
 tela inicial, toque em **Widgets** e procure **Blunderlog**. O rei muda de cara às 14h, 20h, 23h
