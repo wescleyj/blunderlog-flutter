@@ -4,7 +4,6 @@ import 'package:blunderlog/core/analyzer.dart';
 import 'package:blunderlog/core/board.dart';
 import 'package:blunderlog/core/classify.dart';
 import 'package:blunderlog/core/engine.dart';
-import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 
 // Posição inventada a partir de um caso comum: a torre se oferece e um garfo recupera a dama.
