@@ -22,16 +22,13 @@ aparelhos dos últimos anos). Não existe versão para iPhone.
 
 1. Toque aqui: **[abrir a página de versões](../../releases)**.
 2. Na versão do alto da lista, procure a parte chamada **Assets** e toque no arquivo que termina em **`.apk`**
-   (por exemplo, `blunderlog-1.8.0.apk`). Os outros arquivos não interessam.
+   (por exemplo, `blunderlog-1.8.1.apk`). Os outros arquivos não interessam.
 3. Se o navegador avisar que o arquivo pode ser perigoso, toque em **Baixar mesmo assim**. O
    aviso aparece para qualquer app que não vem da Play Store.
 4. Quando o download terminar, toque em **Abrir** (ou abra o arquivo na pasta *Downloads*).
 5. Na primeira vez, o Android pede para **permitir instalar apps desta fonte**. Toque em
    **Configurações**, ligue a chave e volte.
 6. Toque em **Instalar** e depois em **Abrir**.
-
-Se não houver nada em **Assets** ou a página disser que não há versões, a primeira ainda não
-foi publicada.
 
 ## Primeiro uso
 
@@ -128,7 +125,8 @@ STOCKFISH=/caminho/do/stockfish flutter test    # tudo
 flutter build apk --release --target-platform android-arm64
 ```
 
-A compilação baixa a rede neural de `tests.stockfishchess.org`. Publicação de versões e
+A compilação baixa a rede neural do Stockfish de `tests.stockfishchess.org`; a da Maia já vem
+no repositório, em `assets/`. Publicação de versões e
 assinatura: [docs/versoes.md](docs/versoes.md).
 Sequência, widget do rei e convite: [docs/rei.md](docs/rei.md).
 Cantos, espaços, letra e cores das telas: [docs/visual.md](docs/visual.md).

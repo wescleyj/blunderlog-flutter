@@ -9,8 +9,8 @@
   repositório.
 - Sem cópia de segurança do Android (`allowBackup="false"`) e sem componentes abertos a outros apps
   além da tela inicial. O widget não é exportado e os toques nele usam `PendingIntent` imutável.
-- O que vem dos sites é tratado como não confiável: tamanho do PGN e da resposta limitados, nome de
-  arquivo derivado por resumo. Links do Chess.com só valem se forem dele; o do Lichess é montado
+- O que vem dos sites é tratado como não confiável: tamanho do PGN limitado (e o da resposta do
+  Lichess), nome de arquivo derivado por resumo. Links do Chess.com só valem se forem dele; o do Lichess é montado
   pelo app a partir do identificador conferido.
 
 ## Releases
@@ -28,7 +28,7 @@
 
 ## Não verificado
 
-- Nada disto rodou num aparelho Android nem em emulador: são testes de interface no computador.
+- Os testes automáticos rodam no computador, não num aparelho Android nem em emulador.
   Notificações do sistema, economia de bateria e o Android encerrando o app ficam por conta do uso.
 - O Stockfish do celular (biblioteca `multistockfish`) não é exercitado pelos testes.
 - As dependências não passaram por uma base de vulnerabilidades (o ambiente de testes não a alcança).
