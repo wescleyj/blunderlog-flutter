@@ -114,4 +114,29 @@ void main() {
     await opened.load();
     expect(opened.games, isEmpty);
   });
+
+  test('só as 30 mais recentes entram na análise; as antigas, quando pedidas', () async {
+    final folder = Directory.systemTemp.createTempSync('blunderlog');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final library = Library(folder, startEngine: () => throw StateError('sem motor'));
+    await library.load();
+    for (var n = 0; n < 45; n++) {
+      library.addForTest(
+        Game.fromJson({
+          ...played(n, true).toJson(),
+          'status': 'pending',
+          'playedAt': DateTime.utc(2026, 1, 1).add(Duration(days: n)).toIso8601String(),
+        }),
+      );
+    }
+    final oldest = library.games.last.id;
+    expect((library.waiting, library.older), (30, 15));
+    expect(library.queued(oldest), isFalse);
+    await library.analyseGame(oldest);
+    expect((library.waiting, library.queued(oldest)), (31, true));
+    library.username = 'aluno';
+    Directory('${folder.path}/partidas/aluno').createSync(recursive: true);
+    await library.analyseOlder();
+    expect((library.window, library.older), (60, 0));
+  });
 }

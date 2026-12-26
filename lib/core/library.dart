@@ -20,6 +20,9 @@ import 'training.dart';
 const latestGames = 3; // ganham a análise mais funda
 const importLimit = 200;
 
+/// Só as mais recentes são analisadas; as anteriores, quando a pessoa pede.
+const firstWindow = 30;
+
 class Library extends ChangeNotifier {
   Library(this.directory, {required this.startEngine, ChessCom? chessCom, this.keepAwake})
     : _chessCom = chessCom ?? ChessCom();
@@ -47,7 +50,35 @@ class Library extends ChangeNotifier {
   List<Game> get games => _games.values.toList()..sort((a, b) => b.playedAt.compareTo(a.playedAt));
   Game? game(String id) => _games[id];
   int get analysed => _games.values.where((g) => g.status == GameStatus.done).length;
-  int get waiting => _games.values.where((g) => g.status == GameStatus.pending).length;
+
+  final Map<String, int> _windows = {};
+  final Set<String> _wanted = {};
+  int get window => _windows[username] ?? firstWindow;
+
+  /// As partidas em que a análise mexe, da mais recente para a mais antiga.
+  List<Game> get _scope => [
+    for (final (i, game) in games.indexed)
+      if (i < window || _wanted.contains(game.id)) game,
+  ];
+
+  /// Vai ser analisada (ou está sendo); as outras esperam alguém pedir.
+  bool queued(String id) => _scope.any((g) => g.id == id);
+  int get waiting => _scope.where((g) => g.status == GameStatus.pending).length;
+  int get scopeSize => _scope.where((g) => g.status != GameStatus.skipped).length;
+  int get older => games.skip(window).where((g) => g.status == GameStatus.pending).length;
+
+  Future<void> analyseOlder() async {
+    _windows[username] = window + firstWindow;
+    notifyListeners();
+    await _saveAccount();
+    await analyse();
+  }
+
+  Future<void> analyseGame(String id) async {
+    _wanted.add(id);
+    notifyListeners();
+    await analyse();
+  }
 
   @visibleForTesting
   void addForTest(Game game) {
@@ -80,6 +111,9 @@ class Library extends ChangeNotifier {
       final name = account['username'] as String;
       if (usernamePattern.hasMatch(name)) username = name;
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
+      (account['windows'] as Map?)?.forEach((k, v) {
+        if (v is int) _windows['$k'] = v;
+      });
       // A versão 0.1.0 guardava só a data da conta atual.
       final old = account['lastSync'] as String?;
       if (old != null) _synced[username] = DateTime.parse(old);
@@ -94,6 +128,7 @@ class Library extends ChangeNotifier {
   /// Carrega as partidas da conta atual.
   Future<void> _open() async {
     _games.clear();
+    _wanted.clear();
     schedule.clear();
     await _folder.create(recursive: true);
     try {
@@ -132,6 +167,7 @@ class Library extends ChangeNotifier {
     return _write(_account, {
       'username': username,
       'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
+      'windows': _windows,
     });
   }
 
@@ -181,9 +217,8 @@ class Library extends ChangeNotifier {
 
   /// A mais recente que precisa de algo: análise rápida, ou a funda se for das últimas.
   Game? nextJob() {
-    final all = games;
-    final latest = all.take(latestGames).toSet();
-    for (final game in all) {
+    final latest = games.take(latestGames).toSet();
+    for (final game in _scope) {
       if (game.status == GameStatus.pending) return game;
       if (game.status == GameStatus.done && !game.deep && latest.contains(game)) return game;
     }

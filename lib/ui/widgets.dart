@@ -187,17 +187,28 @@ class Badge2 extends StatelessWidget {
 }
 
 class GameRow extends StatelessWidget {
-  const GameRow(this.game, {super.key, required this.onTap, this.running = false});
+  const GameRow(
+    this.game, {
+    super.key,
+    required this.onTap,
+    this.running = false,
+    this.queued = true,
+  });
   final Game game;
   final VoidCallback onTap;
-  final bool running;
+  final bool running, queued;
 
   Widget _errors() {
     if (game.status != GameStatus.done) {
       final label = switch (game.status) {
         GameStatus.skipped => 'Curta demais',
         GameStatus.failed => 'Falhou',
-        _ => running ? 'Analisando…' : 'Na fila',
+        _ =>
+          running
+              ? 'Analisando…'
+              : queued
+              ? 'Na fila'
+              : 'Não analisada',
       };
       return Text(label, style: const TextStyle(color: muted, fontSize: 13));
     }
@@ -284,13 +295,13 @@ class _WalkthroughState extends State<Walkthrough> {
   @override
   Widget build(BuildContext context) {
     final step = steps[index];
-    final label = const {
-      'before': 'A posição',
+    const names = {
+      'before': 'Antes',
       'played': 'Seu lance',
-      'punished': 'O castigo',
-      'better': 'O certo',
-    }[step.key]!;
-    final color = step.key == 'better' ? good : (step.key == 'before' ? text : bad);
+      'punished': 'Castigo',
+      'better': 'Melhor',
+    };
+    final label = names[step.key]!;
     final game = widget.game;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,27 +330,26 @@ class _WalkthroughState extends State<Walkthrough> {
             ),
           ),
         ),
+        // Um botão por situação: dá para ir direto a qualquer uma.
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
             children: [
-              IconButton.filledTonal(
-                tooltip: 'Passo anterior',
-                onPressed: index == 0 ? null : () => setState(() => index--),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  '$label  ${index + 1}/${steps.length}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w700),
+              for (var i = 0; i < steps.length; i++)
+                ChoiceChip(
+                  label: Text(names[steps[i].key]!),
+                  labelStyle: TextStyle(
+                    color: steps[i].key == 'better'
+                        ? good
+                        : (steps[i].key == 'before' ? text : bad),
+                    fontWeight: FontWeight.w700,
+                  ),
+                  showCheckmark: false,
+                  selected: i == index,
+                  onSelected: (_) => setState(() => index = i),
                 ),
-              ),
-              IconButton.filledTonal(
-                tooltip: 'Próximo passo',
-                onPressed: index == steps.length - 1 ? null : () => setState(() => index++),
-                icon: const Icon(Icons.chevron_right),
-              ),
             ],
           ),
         ),
@@ -389,11 +399,11 @@ class SyncStatus extends StatelessWidget {
       if (library.importing) const Note('Buscando partidas no Chess.com…'),
       if (library.analysing && library.waiting > 0) ...[
         Note(
-          '${library.analysed} analisadas, ${library.waiting} na fila. '
+          '${library.waiting} na fila. '
           'Deixe o app aberto.',
         ),
         LinearProgressIndicator(
-          value: library.analysed / (library.analysed + library.waiting),
+          value: 1 - library.waiting / library.scopeSize.clamp(library.waiting, 1 << 30),
           color: brand,
           backgroundColor: raised,
         ),
