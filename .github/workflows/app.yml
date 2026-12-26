@@ -30,6 +30,16 @@ jobs:
       - run: STOCKFISH=/usr/games/stockfish flutter test
       - name: APK de conferência
         run: flutter build apk --release --target-platform android-arm64
+      # O corte do que não é usado (build.gradle.kts) não pode voltar nem levar o que é usado.
+      - name: Conteúdo do APK
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          ls -l "$apk"
+          unzip -Z1 "$apk" > lista.txt
+          grep -q 'piece_sets/cburnett/' lista.txt
+          grep -q 'libmultistockfish_light.so' lista.txt
+          ! grep -E 'libmultistockfish_(chess|variant)|chessground/assets/boards/' lista.txt
+          ! grep 'chessground/assets/piece_sets/' lista.txt | grep -v '/cburnett/'
 
   # Publica a versão do pubspec.yaml, se ainda não existir, com o APK assinado.
   versao:

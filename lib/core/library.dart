@@ -40,6 +40,9 @@ class Library extends ChangeNotifier {
   String syncError = '', engineError = '';
   bool importing = false, analysing = false;
 
+  /// Usa menos núcleos do processador: esquenta menos e demora mais.
+  bool economy = false;
+
   /// Lances já analisados da partida atual, para mostrar que está andando.
   String currentGame = '';
   int currentMove = 0;
@@ -105,6 +108,12 @@ class Library extends ChangeNotifier {
     _insights = null;
   }
 
+  Future<void> setEconomy(bool on) async {
+    economy = on;
+    notifyListeners();
+    await _saveAccount();
+  }
+
   File get _agenda => File('${_folder.path}/agenda.fsrs');
   final Map<String, Schedule> schedule = {};
 
@@ -129,6 +138,7 @@ class Library extends ChangeNotifier {
       final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
       final name = account['username'] as String;
       if (usernamePattern.hasMatch(name)) username = name;
+      economy = account['economy'] == true;
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
       (account['windows'] as Map?)?.forEach((k, v) {
         if (v is int) _windows['$k'] = v;
@@ -188,6 +198,7 @@ class Library extends ChangeNotifier {
       'username': username,
       'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
       'windows': _windows,
+      'economy': economy,
     });
   }
 
@@ -283,6 +294,7 @@ class Library extends ChangeNotifier {
         if (job == null) break;
         worked = true;
         finished = false;
+        engine.economy(economy);
         await _analyse(job, engine);
       }
     } catch (error) {
@@ -320,6 +332,7 @@ class Library extends ChangeNotifier {
         engine,
         effort: deep ? deepEffort : quickEffort,
         between: () async {
+          engine.economy(economy); // vale já no próximo lance
           await _answerAsked(engine);
           currentMove++;
           notifyListeners();

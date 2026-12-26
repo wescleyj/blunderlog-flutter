@@ -48,6 +48,7 @@ class Engine {
 
   Future<void> start({int hashMb = 64, int threads = 1}) async {
     await _until('uci', 'uciok');
+    _threads = threads;
     _channel.send('setoption name Threads value $threads');
     _channel.send('setoption name Hash value $hashMb');
     await newGame();
@@ -59,6 +60,12 @@ class Engine {
   }
 
   Future<void> close() => _channel.close();
+
+  int _threads = 1;
+
+  /// Modo econômico: metade dos núcleos. A conta de nós por posição não muda, só o tempo.
+  void economy(bool on) =>
+      _channel.send('setoption name Threads value ${on ? max(1, _threads ~/ 2) : _threads}');
 
   Future<Evaluation> evaluate(Position pos, int nodes) async {
     if (pos.isGameOver) return _over(pos);
