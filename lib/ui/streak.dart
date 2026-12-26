@@ -30,14 +30,8 @@ class StreakLine extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: (state.done / state.goal).clamp(0, 1),
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(9),
-            color: brand,
-            backgroundColor: raised,
-          ),
+          const SizedBox(height: Gap.s),
+          LinearProgressIndicator(value: (state.done / state.goal).clamp(0, 1)),
           if (record > state.streak) Note('Recorde: $record ${record == 1 ? 'dia' : 'dias'}'),
         ],
       );

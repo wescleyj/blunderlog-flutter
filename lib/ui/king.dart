@@ -187,7 +187,11 @@ class KingBackdrop extends StatelessWidget {
             bottom: eyes - height * (1 - KingPainter.eyesAt),
             child: IgnorePointer(
               child: RepaintBoundary(
-                child: Opacity(opacity: show ? opacity : 0, child: _king(width, -16, mood)),
+                // No alto contraste nada fica atrás do texto.
+                child: Opacity(
+                  opacity: show && !context.colors.high ? opacity : 0,
+                  child: _king(width, -16, mood),
+                ),
               ),
             ),
           ),

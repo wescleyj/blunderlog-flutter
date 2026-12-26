@@ -55,6 +55,9 @@ class Library extends ChangeNotifier {
   /// Usa menos núcleos do processador: esquenta menos e demora mais.
   bool economy = false;
 
+  /// Fundo preto e letras mais claras; vem desligado.
+  bool contrast = false;
+
   /// Lances já analisados da partida atual, para mostrar que está andando.
   String currentGame = '';
   int currentMove = 0;
@@ -126,6 +129,12 @@ class Library extends ChangeNotifier {
     await _saveAccount();
   }
 
+  Future<void> setContrast(bool on) async {
+    contrast = on;
+    notifyListeners();
+    await _saveAccount();
+  }
+
   File get _agenda => File('${_folder.path}/agenda.fsrs');
   final Map<String, Schedule> schedule = {};
 
@@ -153,6 +162,7 @@ class Library extends ChangeNotifier {
       final name = account['username'] as String;
       if (usernamePattern.hasMatch(name)) username = name;
       economy = account['economy'] == true;
+      contrast = account['contrast'] == true;
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
       (account['windows'] as Map?)?.forEach((k, v) {
         if (v is int) _windows['$k'] = v;
@@ -222,6 +232,7 @@ class Library extends ChangeNotifier {
       'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
       'windows': _windows,
       'economy': economy,
+      'contrast': contrast,
     });
   }
 
