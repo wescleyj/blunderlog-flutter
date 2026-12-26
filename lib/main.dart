@@ -101,7 +101,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
           },
           child: Scaffold(
             appBar: AppBar(
-              title: Text(const ['Lições', 'Última partida', 'Flashcards', 'Partidas'][tab]),
+              title: Text(const ['Lições', 'Flashcards', 'Última partida', 'Partidas'][tab]),
               actions: [
                 IconButton(
                   tooltip: 'Atualizar',
@@ -122,11 +122,11 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
             body: SafeArea(
               child: switch (tab) {
                 0 => Home(library),
-                1 => switch (library.games.firstOrNull) {
+                1 => Flashcards(library),
+                2 => switch (library.games.firstOrNull) {
                   null => const Center(child: Text('Nenhuma partida ainda.')),
                   final last => GameBody(library, last.id, title: true, key: ValueKey(last.id)),
                 },
-                2 => Flashcards(library),
                 _ => Games(library),
               },
             ),
@@ -135,8 +135,8 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
               onDestinationSelected: (i) => setState(() => tab = i),
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lições'),
-                NavigationDestination(icon: Icon(Icons.bolt_outlined), label: 'Última'),
                 NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Flashcards'),
+                NavigationDestination(icon: Icon(Icons.bolt_outlined), label: 'Última'),
                 NavigationDestination(icon: Icon(Icons.history), label: 'Partidas'),
               ],
             ),
