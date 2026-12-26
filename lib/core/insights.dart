@@ -9,7 +9,7 @@ import 'lessons.dart';
 import 'models.dart';
 
 const overcomeStreak = 3, learnedStreak = 2, relapseBoost = 2;
-const halfLifeGames = 40, recentGames = 30;
+const halfLifeGames = 40;
 
 /// Um tipo de erro perde metade do peso a cada [cleanHalfLife] partidas sem ele, e sai da
 /// lista depois de [cleanToOvercome].
@@ -33,7 +33,7 @@ typedef Mistake = ({Game game, Move move});
 
 /// Tudo o que as telas perguntam, calculado sobre as partidas já analisadas.
 class Insights {
-  Insights(Iterable<Game> all)
+  Insights(Iterable<Game> all, {this.recentGames = 30})
     : games = all.where((g) => g.status == GameStatus.done).toList()
         ..sort((a, b) => b.playedAt.compareTo(a.playedAt)) {
     states = _positions();
@@ -41,6 +41,9 @@ class Insights {
 
   /// Da mais recente para a mais antiga.
   final List<Game> games;
+
+  /// O "agora" das contagens: as mesmas partidas recentes que a pessoa mandou analisar.
+  final int recentGames;
   late final Map<String, PositionState> states;
   late final Map<Game, int> _ages = {for (var i = 0; i < games.length; i++) games[i]: i};
 

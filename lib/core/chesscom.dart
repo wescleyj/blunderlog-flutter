@@ -22,11 +22,16 @@ const _draws = {
 };
 final usernamePattern = RegExp(r'^[A-Za-z0-9_-]{3,25}$');
 
-class ChessComError implements Exception {
-  ChessComError(this.message); // pronta para mostrar na tela
+/// Falha ao buscar partidas num dos sites; a mensagem está pronta para mostrar na tela.
+class SiteError implements Exception {
+  SiteError(this.message);
   final String message;
   @override
   String toString() => message;
+}
+
+class ChessComError extends SiteError {
+  ChessComError(super.message);
 }
 
 class ChessCom {
@@ -111,11 +116,11 @@ Game? normalize(Object? raw, String username) {
       pgn: pgn,
       color: isWhite ? 'white' : 'black',
       result: me['result'] == 'win' ? 'win' : (_draws.contains(me['result']) ? 'draw' : 'loss'),
-      opponent: _cut('${other['username']}', 64),
-      timeClass: _cut('${map['time_class'] ?? ''}', 16),
+      opponent: cut('${other['username']}', 64),
+      timeClass: cut('${map['time_class'] ?? ''}', 16),
       baseSeconds: base,
       increment: increment,
-      opening: _cut(familyFromUrl(Uri.decodeComponent(eco)), 120),
+      opening: cut(familyFromUrl(Uri.decodeComponent(eco)), 120),
       playedAt: DateTime.fromMillisecondsSinceEpoch((map['end_time'] as int) * 1000, isUtc: true),
     );
   } catch (_) {
@@ -123,7 +128,7 @@ Game? normalize(Object? raw, String username) {
   }
 }
 
-String _cut(String value, int limit) => value.length > limit ? value.substring(0, limit) : value;
+String cut(String value, int limit) => value.length > limit ? value.substring(0, limit) : value;
 
 /// '180+2' vira (180, 2). Correspondência ('1/86400') não tem relógio útil.
 (int?, int) parseTimeControl(String value) {

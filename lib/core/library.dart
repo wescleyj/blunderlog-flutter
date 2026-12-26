@@ -14,28 +14,46 @@ import 'analyzer.dart';
 import 'chesscom.dart';
 import 'engine.dart';
 import 'insights.dart';
+import 'lichess.dart';
 import 'models.dart';
 import 'training.dart';
 
 const latestGames = 3; // ganham a análise mais funda
 const importLimit = 200;
 
-/// Só as mais recentes são analisadas; as anteriores, quando a pessoa pede.
+/// Só as mais recentes são analisadas, somando os dois sites; quantas, a pessoa escolhe.
 const firstWindow = 30;
+// Teto pelo tempo de motor: 100 partidas levaram uns 14 minutos num computador de 4 núcleos.
+const windowChoices = [firstWindow, 50, 60, 70, maxWindow];
+const maxWindow = 100;
 
 class Library extends ChangeNotifier {
-  Library(this.directory, {required this.startEngine, ChessCom? chessCom, this.keepAwake})
-    : _chessCom = chessCom ?? ChessCom();
+  Library(
+    this.directory, {
+    required this.startEngine,
+    ChessCom? chessCom,
+    Lichess? lichessApi,
+    this.keepAwake,
+  }) : _chessCom = chessCom ?? ChessCom(),
+       _lichess = lichessApi ?? Lichess();
 
   final Directory directory;
   final Future<Engine> Function() startEngine;
   final ChessCom _chessCom;
+  final Lichess _lichess;
 
   /// Liga e desliga "não deixar a tela apagar" enquanto há análise.
   final Future<void> Function(bool)? keepAwake;
 
   final Map<String, Game> _games = {};
-  String username = '';
+
+  /// Os nomes nos dois sites; pelo menos um fica preenchido depois da primeira importação.
+  String username = ''; // Chess.com
+  String lichess = '';
+  bool get linked => username.isNotEmpty || lichess.isNotEmpty;
+
+  /// Muda quando qualquer uma das contas muda.
+  String get profile => '$username|$lichess';
   DateTime? lastSync;
   String syncError = '', engineError = '';
   bool importing = false, analysing = false;
@@ -54,34 +72,47 @@ class Library extends ChangeNotifier {
   bool finished = false;
 
   Insights? _insights;
-  Insights get insights => _insights ??= Insights(_games.values.where((g) => !g.ignored));
+  Insights get insights =>
+      _insights ??= Insights(_games.values.where((g) => !g.ignored), recentGames: window);
 
-  List<Game> get games => _games.values.toList()..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+  // Ordenar a cada linha desenhada travava a lista com centenas de partidas: guarda o resultado
+  // até algo mudar.
+  List<Game>? _sorted, _scoped;
+  Set<String>? _scopedIds;
+  void _forget() => _sorted = _scoped = _scopedIds = null;
+
+  List<Game> get games => _sorted ??= List.unmodifiable(
+    _games.values.toList()..sort((a, b) => b.playedAt.compareTo(a.playedAt)),
+  );
   Game? game(String id) => _games[id];
   int get analysed => _games.values.where((g) => g.status == GameStatus.done).length;
 
-  final Map<String, int> _windows = {};
   final Set<String> _wanted = {};
-  int get window => _windows[username] ?? firstWindow;
+
+  /// Quantas partidas recentes entram na análise.
+  int window = firstWindow;
 
   /// As que valem para as lições, da mais recente para a mais antiga.
   List<Game> get counted => games.where((g) => !g.ignored).toList();
 
   /// As partidas em que a análise mexe: as da janela e as que a pessoa pediu.
   List<Game> get _scope {
+    if (_scoped != null) return _scoped!;
     final recent = {for (final g in counted.take(window)) g.id};
-    return games.where((g) => recent.contains(g.id) || _wanted.contains(g.id)).toList();
+    return _scoped = games.where((g) => recent.contains(g.id) || _wanted.contains(g.id)).toList();
   }
 
   /// Vai ser analisada (ou está sendo); as outras esperam alguém pedir.
-  bool queued(String id) => _scope.any((g) => g.id == id);
+  bool queued(String id) => (_scopedIds ??= {for (final g in _scope) g.id}).contains(id);
   int get waiting => _scope.where((g) => g.status == GameStatus.pending).length;
   int get scopeSize => _scope.where((g) => g.status != GameStatus.skipped).length;
   int get older => counted.skip(window).where((g) => g.status == GameStatus.pending).length;
 
-  Future<void> analyseOlder() async {
-    _windows[username] = window + firstWindow;
-    notifyListeners();
+  Future<void> analyseOlder() => setWindow(window + firstWindow);
+
+  Future<void> setWindow(int games) async {
+    window = games.clamp(firstWindow, maxWindow);
+    _changed();
     await _saveAccount();
     await analyse();
   }
@@ -106,6 +137,7 @@ class Library extends ChangeNotifier {
   void addForTest(Game game) {
     _games[game.id] = game;
     _insights = null;
+    _forget();
   }
 
   Future<void> setEconomy(bool on) async {
@@ -114,7 +146,7 @@ class Library extends ChangeNotifier {
     await _saveAccount();
   }
 
-  File get _agenda => File('${_folder.path}/agenda.fsrs');
+  File get _agenda => File('${_folder(_primary).path}/agenda.fsrs');
   final Map<String, Schedule> schedule = {};
 
   Future<void> review(String position, bool correct) async {
@@ -125,62 +157,88 @@ class Library extends ChangeNotifier {
 
   File get _account => File('${directory.path}/conta.json');
   Directory get _root => Directory('${directory.path}/partidas');
-  // Cada conta tem a sua pasta: trocar de usuário não mistura nem apaga análise.
-  // O nome só chega aqui depois de passar por usernamePattern.
-  Directory get _folder => Directory('${_root.path}/$username');
+  // Cada conta tem a sua pasta: trocar de usuário não mistura nem apaga análise. Os nomes só
+  // chegam aqui depois de validados, e o "~" não existe em nenhum: as do Lichess não colidem
+  // com as do Chess.com.
+  static String _lichessKey(String name) => 'lichess~$name';
+
+  /// Onde ficam a agenda dos cartões e o tamanho da janela.
+  String get _primary => username.isNotEmpty || lichess.isEmpty ? username : _lichessKey(lichess);
+  String _accountOf(Game g) => g.fromLichess ? _lichessKey(lichess) : username;
+  Directory _folder(String account) => Directory('${_root.path}/$account');
   final Map<String, DateTime> _synced = {};
   // O identificador vem de fora: o nome do arquivo é o resumo dele.
-  File _file(Game g) => File('${_folder.path}/${sha256.convert(utf8.encode(g.id))}.json');
+  File _file(Game g) =>
+      File('${_folder(_accountOf(g)).path}/${sha256.convert(utf8.encode(g.id))}.json');
 
   Future<void> load() async {
     await _root.create(recursive: true);
     try {
       final account = jsonDecode(await _account.readAsString()) as Map<String, dynamic>;
-      final name = account['username'] as String;
+      final name = '${account['username'] ?? ''}';
       if (usernamePattern.hasMatch(name)) username = name;
+      final other = '${account['lichess'] ?? ''}';
+      if (lichessPattern.hasMatch(other)) lichess = other;
       economy = account['economy'] == true;
       (account['synced'] as Map?)?.forEach((k, v) => _synced['$k'] = DateTime.parse('$v'));
-      (account['windows'] as Map?)?.forEach((k, v) {
-        if (v is int) _windows['$k'] = v;
-      });
+      // Até a 1.3.0 a janela era de cada conta.
+      final saved = account['window'] ?? (account['windows'] as Map?)?[username];
+      if (saved is int) window = saved.clamp(firstWindow, maxWindow);
       // A versão 0.1.0 guardava só a data da conta atual.
       final old = account['lastSync'] as String?;
       if (old != null) _synced[username] = DateTime.parse(old);
     } catch (_) {
       // Primeira abertura.
     }
-    lastSync = _synced[username];
-    if (username.isNotEmpty) await _open();
+    final dates = [
+      if (username.isNotEmpty) ?_synced[username],
+      if (lichess.isNotEmpty) ?_synced[_lichessKey(lichess)],
+    ]..sort();
+    lastSync = dates.lastOrNull;
+    if (linked) await _open();
     _changed();
   }
 
-  /// Carrega as partidas da conta atual.
+  /// Carrega as partidas das contas atuais, juntas.
   Future<void> _open() async {
     _games.clear();
+    _forget();
     finished = false;
     _wanted.clear();
     schedule.clear();
-    await _folder.create(recursive: true);
-    try {
-      (jsonDecode(await _agenda.readAsString()) as Map<String, dynamic>).forEach(
-        (position, value) => schedule[position] = Schedule.fromJson(value),
-      );
-    } catch (_) {
-      // Ainda não treinou nada.
-    }
-    // A versão 0.1.0 guardava tudo direto em partidas/.
-    await for (final entry in _root.list()) {
-      if (entry is File && entry.path.endsWith('.json')) {
-        await entry.rename('${_folder.path}/${entry.uri.pathSegments.last}');
-      }
-    }
-    await for (final entry in _folder.list()) {
-      if (entry is! File || !entry.path.endsWith('.json')) continue;
+    // A principal por último: a agenda dela vale sobre a da outra.
+    final accounts = [
+      if (lichess.isNotEmpty) _lichessKey(lichess),
+      if (username.isNotEmpty) username,
+    ];
+    for (final account in accounts) {
+      final folder = _folder(account);
+      await folder.create(recursive: true);
       try {
-        final game = Game.fromJson(jsonDecode(await entry.readAsString()));
-        _games[game.id] = game;
+        final saved = File('${folder.path}/agenda.fsrs');
+        (jsonDecode(await saved.readAsString()) as Map<String, dynamic>).forEach(
+          (position, value) => schedule[position] = Schedule.fromJson(value),
+        );
       } catch (_) {
-        // Arquivo estragado: a próxima importação traz a partida de novo.
+        // Ainda não treinou nada.
+      }
+      // A versão 0.1.0, só com Chess.com, guardava tudo direto em partidas/.
+      if (account == username) {
+        await for (final entry in _root.list()) {
+          if (entry is File && entry.path.endsWith('.json')) {
+            await entry.rename('${folder.path}/${entry.uri.pathSegments.last}');
+          }
+        }
+      }
+      await for (final entry in folder.list()) {
+        if (entry is! File || !entry.path.endsWith('.json')) continue;
+        try {
+          final game = Game.fromJson(jsonDecode(await entry.readAsString()));
+          _games[game.id] = game;
+          _forget();
+        } catch (_) {
+          // Arquivo estragado: a próxima importação traz a partida de novo.
+        }
       }
     }
   }
@@ -201,21 +259,29 @@ class Library extends ChangeNotifier {
 
   Future<void> _writing = Future.value();
 
-  Future<void> _saveAccount() {
-    if (lastSync != null) _synced[username] = lastSync!;
-    return _write(_account, {
-      'username': username,
-      'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
-      'windows': _windows,
-      'economy': economy,
-    });
-  }
+  Future<void> _saveAccount() => _write(_account, {
+    'username': username,
+    'lichess': lichess,
+    'synced': {for (final e in _synced.entries) e.key: e.value.toIso8601String()},
+    'window': window,
+    'economy': economy,
+  });
 
-  Future<void> sync([String? name]) async {
-    final user = (name ?? username).trim().toLowerCase();
+  /// Importa as contas ligadas. Um nome nulo mantém o que há; vazio desliga aquele site. Um nome
+  /// novo que falha não toma o lugar do anterior, e a falha de um site não segura o outro.
+  Future<void> sync([String? chessName, String? lichessName]) async {
     if (importing) return;
-    if (!usernamePattern.hasMatch(user)) {
-      syncError = 'Informe um usuário válido do Chess.com.';
+    final chess = (chessName ?? username).trim().toLowerCase();
+    final other = (lichessName ?? lichess).trim().toLowerCase();
+    final invalid = [
+      if (chess.isNotEmpty && !usernamePattern.hasMatch(chess))
+        'Informe um usuário válido do Chess.com.',
+      if (other.isNotEmpty && !lichessPattern.hasMatch(other))
+        'Informe um usuário válido do Lichess.',
+      if (chess.isEmpty && other.isEmpty) 'Informe um usuário do Chess.com ou do Lichess.',
+    ];
+    if (invalid.isNotEmpty) {
+      syncError = invalid.join('\n');
       _changed();
       return;
     }
@@ -223,29 +289,64 @@ class Library extends ChangeNotifier {
     syncError = '';
     _changed();
     try {
-      final same = user == username;
-      final last = _synced[user];
-      // A folga de um dia cobre fuso horário e partidas publicadas com atraso.
-      final since = last?.subtract(const Duration(days: 1));
-      final found = await _chessCom.games(user, limit: importLimit, since: since);
-      if (!same) {
-        username = user;
-        lastSync = last;
+      final errors = <String>[];
+      final found = <Game>[];
+      final fetched = <String>[];
+      Future<bool> fetch(String key, Future<List<Game>> Function(DateTime? since) games) async {
+        // A folga de um dia cobre fuso horário e partidas publicadas com atraso.
+        final since = _synced[key]?.subtract(const Duration(days: 1));
+        try {
+          found.addAll(await games(since));
+          fetched.add(key);
+          return true;
+        } on SiteError catch (error) {
+          errors.add(error.message);
+          return false;
+        }
+      }
+
+      var nextChess = chess, nextOther = other;
+      await Future.wait([
+        if (chess.isNotEmpty)
+          fetch(chess, (since) => _chessCom.games(chess, limit: importLimit, since: since)).then((
+            ok,
+          ) {
+            if (!ok) nextChess = username;
+          }),
+        if (other.isNotEmpty)
+          fetch(
+            _lichessKey(other),
+            (since) => _lichess.games(other, limit: importLimit, since: since),
+          ).then((ok) {
+            if (!ok) nextOther = lichess;
+          }),
+      ]);
+      syncError = errors.join('\n');
+      // Nunca ficar sem conta nenhuma por causa de um nome errado.
+      final keep = nextChess.isEmpty && nextOther.isEmpty;
+      final changed = !keep && (nextChess != username || nextOther != lichess);
+      if (changed) {
+        username = nextChess;
+        lichess = nextOther;
         await _open();
       }
       for (final game in found) {
         if (_games.containsKey(game.id)) continue;
         _games[game.id] = game;
+        _forget();
         await _write(_file(game), game.toJson());
       }
-      // Pedir de novo também tenta outra vez as que falharam.
-      for (final game in _games.values) {
-        if (game.status == GameStatus.failed) game.status = GameStatus.pending;
+      if (fetched.isNotEmpty) {
+        // Pedir de novo também tenta outra vez as que falharam.
+        for (final game in _games.values) {
+          if (game.status == GameStatus.failed) game.status = GameStatus.pending;
+        }
+        lastSync = DateTime.now().toUtc();
+        for (final key in fetched) {
+          _synced[key] = lastSync!;
+        }
       }
-      lastSync = DateTime.now().toUtc();
-      await _saveAccount();
-    } on ChessComError catch (error) {
-      syncError = error.message;
+      if (fetched.isNotEmpty || changed) await _saveAccount();
     } catch (error) {
       debugPrint('importação: $error');
       syncError = 'A importação falhou.';
@@ -335,7 +436,7 @@ class Library extends ChangeNotifier {
   }
 
   Future<void> _analyse(Game job, Engine engine) async {
-    final account = username;
+    final account = _accountOf(job);
     final deep = job.status == GameStatus.done;
     currentGame = job.id;
     currentMove = 0;
@@ -370,15 +471,17 @@ class Library extends ChangeNotifier {
       copy.status = deep ? GameStatus.done : GameStatus.failed;
     }
     copy.deep = deep;
-    if (account != username || !_games.containsKey(job.id)) return; // trocou de conta
+    if (account != _accountOf(job) || !_games.containsKey(job.id)) return; // trocou de conta
     copy.ignored = _games[job.id]!.ignored; // pode ter mudado durante a análise
     _games[job.id] = copy;
+    _forget();
     await _write(_file(copy), copy.toJson());
     _changed();
   }
 
   void _changed() {
     _insights = null;
+    _forget();
     notifyListeners();
   }
 }

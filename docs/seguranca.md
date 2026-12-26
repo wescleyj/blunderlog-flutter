@@ -3,13 +3,15 @@
 ## O que o app pode fazer no celular
 
 - Uma única permissão: internet. Nada de armazenamento, câmera, contatos ou instalar apps.
-- Fala só com `api.chess.com` (partidas, somente leitura) e `api.github.com` (versão nova), por HTTPS.
+- Fala só com `api.chess.com` e `lichess.org` (partidas, somente leitura, sem chave) e `api.github.com` (versão nova),
+  por HTTPS.
 - Não instala nada sozinho: a atualização abre no navegador, e só um APK dos releases deste
   repositório.
 - Sem cópia de segurança do Android (`allowBackup="false"`) e sem componentes abertos a outros apps
   além da tela inicial.
-- O que vem do Chess.com é tratado como não confiável: tamanho do PGN limitado, nome de arquivo
-  derivado por resumo, links aceitos só do próprio Chess.com.
+- O que vem dos sites é tratado como não confiável: tamanho do PGN e da resposta limitados, nome de
+  arquivo derivado por resumo. Links do Chess.com só valem se forem dele; o do Lichess é montado
+  pelo app a partir do identificador conferido.
 
 ## Releases
 

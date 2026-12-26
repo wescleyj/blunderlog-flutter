@@ -30,7 +30,8 @@ void main() {
   testWidgets('primeira abertura pede o usuário, sem sugerir ninguém', (tester) async {
     await open(tester, filled: false);
     expect(find.text('Importar partidas'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect([for (final f in fields) f.controller!.text], ['', '']);
   });
 
   testWidgets('lições, última partida e partidas cabem num celular pequeno', (tester) async {

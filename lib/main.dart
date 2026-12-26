@@ -73,7 +73,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
 
   void _refresh() {
     final library = widget.library;
-    if (library.username.isEmpty) return;
+    if (!library.linked) return;
     final last = library.lastSync;
     if (last == null || DateTime.now().toUtc().difference(last).inMinutes >= 1) {
       library.sync();
@@ -93,7 +93,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
       builder: (context, _) {
         final library = widget.library;
         // Só sai da entrada quando uma conta trouxe dados.
-        if (library.username.isEmpty) return Welcome(library);
+        if (!library.linked) return Welcome(library);
         // O gesto de voltar, numa aba, leva às lições antes de fechar o app.
         return PopScope(
           canPop: tab == 0,
@@ -126,7 +126,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
               child: switch (tab) {
                 0 => Home(library),
                 // Trocar de conta encerra o treino da conta anterior.
-                1 => Flashcards(library, key: ValueKey(library.username)),
+                1 => Flashcards(library, key: ValueKey(library.profile)),
                 2 => Patterns(library),
                 3 => switch (library.games.firstOrNull) {
                   null => const Center(child: Text('Nenhuma partida ainda.')),

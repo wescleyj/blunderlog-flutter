@@ -8,6 +8,7 @@ import 'dart:math';
 
 import 'package:blunderlog/core/chesscom.dart';
 import 'package:blunderlog/core/library.dart';
+import 'package:blunderlog/core/lichess.dart';
 import 'package:blunderlog/core/update.dart';
 import 'package:blunderlog/main.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +50,37 @@ ChessCom flakyApi(Random random) => ChessCom(
   Duration.zero,
 );
 
+/// O Lichess falha do mesmo jeito e, quando responde, traz uma partida.
+Lichess flakyLichess(Random random) => Lichess(
+  MockClient((request) async {
+    final roll = random.nextInt(8);
+    if (roll == 0) return http.Response('', 500);
+    if (roll == 1) return http.Response('', 429);
+    if (roll == 2) return http.Response('<html>sem rede</html>', 200);
+    if (roll == 3) throw const SocketException('sem rede');
+    if (request.url.path.endsWith('/ninguem')) return http.Response('', 404);
+    return http.Response(
+      jsonEncode({
+        'id': 'abcd1234',
+        'variant': 'standard',
+        'status': 'mate',
+        'winner': 'white',
+        'lastMoveAt': 1800000500000,
+        'players': {
+          'white': {
+            'user': {'name': request.url.pathSegments.last},
+          },
+          'black': {
+            'user': {'name': 'rival'},
+          },
+        },
+        'pgn': samplePgn,
+      }),
+      200,
+    );
+  }),
+);
+
 const screens = [Size(360, 640), Size(640, 360), Size(320, 480), Size(800, 1280), Size(915, 412)];
 
 void main() {
@@ -62,7 +94,12 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final library = Library(folder, startEngine: FakeChannel.start, chessCom: flakyApi(random));
+      final library = Library(
+        folder,
+        startEngine: FakeChannel.start,
+        chessCom: flakyApi(random),
+        lichessApi: flakyLichess(random),
+      );
       library.username = 'aluno';
       for (var n = 0; n < 6; n++) {
         library.addForTest(played(n, n.isEven));
@@ -185,7 +222,8 @@ void main() {
                   'ç😀',
                 ][random.nextInt(8)];
                 trail.add('digita $text');
-                await tester.showKeyboard(find.byType(TextField).last);
+                final fields = find.byType(TextField);
+                await tester.showKeyboard(fields.at(random.nextInt(fields.evaluate().length)));
                 tester.testTextInput.enterText(text);
                 await tester.testTextInput.receiveAction(TextInputAction.go);
               }

@@ -3,6 +3,8 @@ library;
 
 import 'diagnose.dart';
 
+const lichessPrefix = 'lichess:';
+
 enum GameStatus { pending, done, skipped, failed }
 
 class Game {
@@ -43,6 +45,10 @@ class Game {
   /// A pessoa mandou desconsiderar: fica na lista, fora das lições e dos cartões.
   bool ignored;
   List<Move> moves;
+
+  /// O identificador do Lichess leva prefixo; o resto é do Chess.com.
+  bool get fromLichess => id.startsWith(lichessPrefix);
+  String get site => fromLichess ? 'Lichess' : 'Chess.com';
 
   int count(String severity) => moves.where((m) => m.severity == severity).length;
 
