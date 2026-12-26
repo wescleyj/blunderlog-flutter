@@ -12,6 +12,11 @@ Cada versão leva uma nota curta em `docs/novidades/<versão>.md`. Cada merge na
 (`.github/workflows/app.yml`). Para publicar, aumente os dois números, por exemplo
 `0.2.0+2`: o Android só atualiza se o número depois do `+` subir.
 
+Antes de enviar um commit, rode o mesmo que o CI roda, para a falha não virar e-mail:
+`flutter analyze --no-fatal-infos && flutter test`. No CI, a compilação tenta duas vezes (o
+repositório de dependências às vezes recusa por excesso de pedidos) e, se dois merges seguidos
+tiverem o mesmo número, o segundo termina sem erro.
+
 ## Chave de assinatura
 
 O Android só instala por cima se a versão nova tiver a mesma assinatura. A chave fica fora do

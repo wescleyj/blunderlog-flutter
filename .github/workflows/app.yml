@@ -15,13 +15,14 @@ jobs:
   testes:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+      # O cache do Gradle evita baixar tudo a cada vez (o Maven Central já recusou com HTTP 429).
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17, cache: gradle }
       - name: Flutter
         run: |
-          curl -sSfo flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          curl -sSfo flutter.tar.xz --retry 3 "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
           echo "$FLUTTER_SHA256  flutter.tar.xz" | sha256sum -c
           tar xf flutter.tar.xz -C "$RUNNER_TEMP" && rm flutter.tar.xz
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
@@ -30,7 +31,10 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: STOCKFISH=/usr/games/stockfish flutter test
       - name: APK de conferência
-        run: flutter build apk --release --target-platform android-arm64
+        # Uma segunda tentativa cobre o repositório de dependências fora do ar por um momento.
+        run: |
+          build() { flutter build apk --release --target-platform android-arm64; }
+          build || { sleep 90; build; }
       # O corte do que não é usado (build.gradle.kts) não pode voltar nem levar o que é usado.
       - name: Conteúdo do APK
         run: |
@@ -52,7 +56,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { persist-credentials: false }
       - name: Há versão nova para publicar?
         id: v
@@ -68,13 +72,13 @@ jobs:
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         if: steps.v.outputs.publish
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: 17, cache: gradle }
       - name: Flutter
         if: steps.v.outputs.publish
         run: |
-          curl -sSfo flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          curl -sSfo flutter.tar.xz --retry 3 "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
           echo "$FLUTTER_SHA256  flutter.tar.xz" | sha256sum -c
           tar xf flutter.tar.xz -C "$RUNNER_TEMP" && rm flutter.tar.xz
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
@@ -86,12 +90,18 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
-          BLUNDERLOG_KEYSTORE="$RUNNER_TEMP/release.jks" \
-            flutter build apk --release --target-platform android-arm64
+          export BLUNDERLOG_KEYSTORE="$RUNNER_TEMP/release.jks"
+          build() { flutter build apk --release --target-platform android-arm64; }
+          build || { sleep 90; build; }
           cp build/app/outputs/flutter-apk/app-release.apk "blunderlog-$VERSION.apk"
           # As versões 0.x saem como beta. A nota curta vem de docs/novidades/<versão>.md.
           extra=()
           case "$VERSION" in 0.*) extra+=(--prerelease); title="Blunderlog $VERSION (beta)";; *) title="Blunderlog $VERSION";; esac
           notes="docs/novidades/$VERSION.md"
           if [ -f "$notes" ]; then extra+=(--notes-file "$notes"); else extra+=(--generate-notes); fi
-          gh release create "v$VERSION" "blunderlog-$VERSION.apk" --target "$GITHUB_SHA" --title "$title" "${extra[@]}"
+          if ! gh release create "v$VERSION" "blunderlog-$VERSION.apk" --target "$GITHUB_SHA" --title "$title" "${extra[@]}"; then
+            # Dois merges seguidos com o mesmo número: o outro publicou primeiro, e está tudo certo.
+            gh release view "v$VERSION" --json isDraft,assets \
+              --jq 'select(.isDraft | not) | .assets[].name' | grep -qx "blunderlog-$VERSION.apk"
+            echo "::notice::A versão $VERSION já tinha sido publicada por outra execução."
+          fi
