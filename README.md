@@ -9,6 +9,7 @@ celular. Não precisa de cadastro, senha nem de computador.
   <img src="docs/imagens/0-entrada.png" width="200" alt="Tela para digitar o usuário">
   <img src="docs/imagens/1-licoes.png" width="200" alt="Lista dos seus pontos fracos">
   <img src="docs/imagens/5-ultima-partida.png" width="200" alt="Análise da última partida">
+  <img src="docs/imagens/6-flashcards.png" width="200" alt="Flashcard com uma posição para jogar">
 </p>
 
 *As imagens usam partidas de exemplo.*
@@ -52,6 +53,9 @@ Nos tabuleiros, use os botões para ver a posição, o seu lance, a resposta do 
 era melhor.
 
 ## Atualizar ou trocar de conta
+
+Quando sai uma versão nova, o app avisa ao abrir: toque em **Atualizar** para baixar o APK pelo
+navegador e depois no arquivo baixado.
 
 Toque na engrenagem no alto da tela.
 
