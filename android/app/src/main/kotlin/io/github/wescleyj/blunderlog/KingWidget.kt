@@ -105,6 +105,13 @@ class KingWidget : AppWidgetProvider() {
                 "hat_${outfit}_$angle", "drawable", context.packageName,
             )
             views.setImageViewResource(R.id.hat, hat)
+            val surprise = state?.optString("surprise").orEmpty()
+            views.setImageViewResource(
+                R.id.egg,
+                if (surprise.isEmpty()) 0 else context.resources.getIdentifier(
+                    "egg_$surprise", "drawable", context.packageName,
+                ),
+            )
             val title = state?.optString("title")?.ifEmpty { null } ?: "Bora revisar?"
             views.setContentDescription(R.id.king, title)
             val streak = state?.optInt("streak") ?: 0

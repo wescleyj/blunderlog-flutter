@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tool/gerar_rei.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+<group android:translateX="-18" android:translateY="-18">
+<group android:translateX="54" android:translateY="51.5" android:scaleX="0.9" android:scaleY="0.9" android:rotation="0" android:pivotX="0" android:pivotY="0">
+<group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1" android:rotation="0" android:pivotX="15" android:pivotY="25">
+
+</group>
+</group>
+<path android:fillColor="#ffd35c" android:pathData="M80,52a2,2 0 1 0 4,0a2,2 0 1 0 -4,0z"/>
+<path android:fillColor="#ffd35c" android:pathData="M76,62l-2,-8l5,4l3,-6l3,6l5,-4l-2,8z"/>
+<path android:fillColor="#ff8fb1" android:pathData="M76,62Q82,59 88,62L86,72H78Z"/>
+<path android:fillColor="#ff8fb1" android:pathData="M77.2,72h9.6a1.7,1.7 0 0 1 1.7,1.7v0.10000000000000009a1.7,1.7 0 0 1 -1.7,1.7h-9.6a1.7,1.7 0 0 1 -1.7,-1.7v-0.10000000000000009a1.7,1.7 0 0 1 1.7,-1.7z"/>
+<path android:fillColor="#151716" android:pathData="M79.1,65a0.9,0.9 0 1 0 1.8,0a0.9,0.9 0 1 0 -1.8,0z"/>
+<path android:fillColor="#151716" android:pathData="M83.1,65a0.9,0.9 0 1 0 1.8,0a0.9,0.9 0 1 0 -1.8,0z"/>
+<path android:fillColor="#ff6b5f" android:pathData="M81,68.3a1,1 0 1 0 2,0a1,1 0 1 0 -2,0z"/>
+<path android:fillColor="#ff6b5f" android:pathData="M73,52c-1.6,-1.6 -4.800000000000001,1.6 0,4.800000000000001c4.800000000000001,-3.2 1.6,-6.4 0,-4.800000000000001z"/>
+<path android:fillColor="#ff6b5f" android:pathData="M69,43c-1,-1 -3,1 0,3c3,-2 1,-4 0,-3z"/>
+</group>
+</vector>

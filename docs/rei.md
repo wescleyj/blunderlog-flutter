@@ -13,8 +13,9 @@
   meia-noite) e tombado (só no dia seguinte ao que faltou). Sem sequência, o rei nunca se irrita.
 - **Pergunta do foco:** em verde, a pergunta do primeiro ponto fraco das Lições. Só no widget
   largo, some na última hora e dá para desligar.
-- **Roupas** (quando coincidem, vence a de cima): datas comemorativas, dezembro, cachecol
-  (30 dias seguidos), madrugada (0h–6h) e manhã (6h–12h). Datas em `lib/core/outfits.dart`.
+- **Roupas** (quando coincidem, vence a de cima): datas de um dia, Carnaval e Páscoa,
+  temporadas (há pelo menos uma roupa por mês), dezembro, cachecol (30 dias seguidos),
+  madrugada (0h–6h) e manhã (6h–12h). Datas em `lib/core/outfits.dart`.
 
 ## Como funciona
 
