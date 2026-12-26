@@ -26,9 +26,10 @@ A medida é a queda na sua chance de vitória, com a mesma régua do Lichess:
 | Erro | 10 a 14 pontos |
 | Erro grave | 15 pontos ou mais |
 
-Só erro e erro grave viram lição. Uma queda que só um cálculo muito longo enxerga, ou que deixa a
-partida ainda ganha (85% ou mais), fica anotada como imprecisão (peça pendurada e mate curto contam
-sempre).
+Só erro e erro grave viram lição. Duas quedas ficam anotadas como imprecisão: a que só um cálculo
+muito longo enxerga (peça pendurada, ameaça ignorada, peão entregue e mate permitido contam mesmo
+assim) e a que deixa a partida ainda ganha, com 85% ou mais (perder um mate em 1 ou 2 conta mesmo
+assim).
 
 A chance de vitória vem da avaliação do Stockfish pela curva do Lichess. A partida é dividida em
 abertura (até o lance 10, com mais de 10 peças), final (até 6 peças além de reis e peões) e
@@ -47,8 +48,8 @@ O lance ensinado no lugar do seu é sempre um que o Stockfish aprova. Quando há
 ## O que pesa mais
 
 A ordem segue o seu momento, não o total da história: erros recentes pesam mais; um erro que você
-parou de cometer perde peso até sair da lista; um erro já superado que volta sobe para o topo,
-marcado como **Retrocedeu**.
+parou de cometer perde peso até sair da lista; um erro já superado que volta passa a pesar em
+dobro e aparece marcado como **Retrocedeu**.
 
 ## As abas
 

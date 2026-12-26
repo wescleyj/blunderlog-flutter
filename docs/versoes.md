@@ -3,8 +3,8 @@
 ## Numeração
 
 Correção sobe o último número (1.0.1, 1.0.10), funcionalidade nova sobe o do meio (1.1.0) e
-reformulação grande sobe o primeiro (2.0.0). Enquanto não estiver pronto para o dia a dia, as
-versões são 0.x e saem como beta; a primeira usável será a 1.0.0.
+reformulação grande sobe o primeiro (2.0.0). As versões 0.x saíram como beta; a primeira usável
+foi a 1.0.0.
 
 ## Publicação
 
