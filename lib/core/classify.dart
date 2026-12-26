@@ -92,7 +92,9 @@ Kind kind(
 
   final better = best.isEmpty ? null : parseUci(pos, best.first);
   if (better != null) {
-    if (exchangeGain(pos, better) >= materialGain) {
+    // Se o seu lance capturou tanto quanto, a falta não foi de captura.
+    if (exchangeGain(pos, better) >= materialGain &&
+        exchangeGain(pos, better) > exchangeGain(pos, played)) {
       return _kind('missed_capture', {
         'piece': roleName(pos.board.roleAt(better.to) ?? Role.pawn),
         'square': better.to.name,

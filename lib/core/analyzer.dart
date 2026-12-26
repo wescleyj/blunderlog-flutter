@@ -1,6 +1,8 @@
 /// Analisa uma partida e escolhe o que ensinar ao alcance de quem joga.
 library;
 
+import 'dart:math';
+
 import 'package:dartchess/dartchess.dart' hide Move;
 
 import 'board.dart';
@@ -136,12 +138,20 @@ Future<Evaluation> recommend(
   List<Position> history = const [],
 }) async {
   final me = pos.turn;
+  final options = await engine.candidates(pos, nodes, candidateCount);
+  // As duas buscas podem discordar: "tão bom quanto" é em relação à mais otimista.
+  final highest = max(best.winFor(me), options.first.winFor(me));
+  // Havendo mate curto, só vale ensinar lance que também dá mate: a curva de chance de
+  // vitória não separa o mate de uma posição apenas ganha.
+  final mate = best.mateFor(me) ?? options.first.mateFor(me);
+  final mating = mate != null && mate > 0 && mate <= classify.mateHorizon;
   final close = [
-    for (final option in await engine.candidates(pos, nodes, candidateCount))
+    for (final option in options)
       // A busca oscila: o lance que você errou nunca pode voltar como recomendação.
       if (option.line.isNotEmpty &&
           option.line.first != played &&
-          best.winFor(me) - option.winFor(me) < classify.inaccuracy &&
+          highest - option.winFor(me) < classify.inaccuracy &&
+          (!mating || (option.mateFor(me) ?? 0) > 0) &&
           parseUci(pos, option.line.first) != null)
         option,
   ];
