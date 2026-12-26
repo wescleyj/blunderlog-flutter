@@ -258,16 +258,9 @@ class Games extends StatelessWidget {
     final games = library.games;
     return ListView.builder(
       padding: const EdgeInsets.all(12),
-      itemCount: games.length + 2,
+      itemCount: games.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) return SyncStatus(library);
-        if (i == games.length + 1) {
-          return Fold(
-            title: 'Conta do Chess.com',
-            subtitle: library.username,
-            children: [_ChangeUser(library)],
-          );
-        }
         final game = games[i - 1];
         return GameRow(
           game,
@@ -277,58 +270,6 @@ class Games extends StatelessWidget {
       },
     );
   }
-}
-
-class _ChangeUser extends StatefulWidget {
-  const _ChangeUser(this.library);
-  final Library library;
-
-  @override
-  State<_ChangeUser> createState() => _ChangeUserState();
-}
-
-class _ChangeUserState extends State<_ChangeUser> {
-  final _name = TextEditingController();
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _change() async {
-    final name = _name.text.trim();
-    if (name.isEmpty) return;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Trocar de conta?'),
-        content: const Text('As partidas analisadas desta conta serão apagadas do celular.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Trocar')),
-        ],
-      ),
-    );
-    if (sure == true) await widget.library.sync(name);
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      TextField(
-        controller: _name,
-        maxLength: 25,
-        autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Outro usuário'),
-      ),
-      FilledButton(
-        onPressed: widget.library.importing ? null : _change,
-        child: const Text('Trocar conta'),
-      ),
-    ],
-  );
 }
 
 class GameScreen extends StatelessWidget {

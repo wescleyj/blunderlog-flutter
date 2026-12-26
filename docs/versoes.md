@@ -24,3 +24,8 @@ repositório, em dois segredos (Settings → Secrets and variables → Actions):
 
 Sem eles, os testes rodam e nenhum release é publicado. Guarde uma cópia da chave: perdê-la
 obriga todo mundo a desinstalar o app para atualizar.
+
+## Atualização pelo app
+
+Configurações → Procurar atualização consulta a lista de releases (inclusive beta), compara os
+números e abre o APK no navegador. O app não baixa nem instala nada.

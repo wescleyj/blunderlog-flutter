@@ -55,4 +55,22 @@ void main() {
     expect(find.text('rival'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('letra grande do sistema não quebra as telas', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    for (final tab in ['Última', 'Partidas']) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip('Configurações'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Procurar atualização'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

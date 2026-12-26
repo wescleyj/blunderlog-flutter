@@ -1,32 +1,105 @@
 # Blunderlog
 
-App Android que mostra os erros de xadrez que você mais repete nas partidas do Chess.com e
-como fugir deles. A análise é feita no próprio celular, com o Stockfish: não há conta, servidor
-nem cadastro.
+**Um app de Android que mostra os erros que você mais repete no xadrez e como fugir deles.**
 
-## Instalar
+Você digita o seu usuário do Chess.com, o app baixa as suas partidas e analisa tudo no próprio
+celular. Não precisa de cadastro, senha nem de computador.
 
-1. Abra [Releases](../../releases) no celular e baixe o arquivo `.apk` da versão mais nova.
-2. Toque no arquivo e permita "instalar apps desta fonte" quando o Android pedir.
-3. Abra o app e digite o seu usuário do Chess.com.
+<p>
+  <img src="docs/imagens/0-entrada.png" width="200" alt="Tela para digitar o usuário">
+  <img src="docs/imagens/1-licoes.png" width="200" alt="Lista dos seus pontos fracos">
+  <img src="docs/imagens/5-ultima-partida.png" width="200" alt="Análise da última partida">
+</p>
 
-Precisa de um Android de 64 bits (os aparelhos dos últimos anos). A primeira análise demora:
-deixe o app aberto e, se puder, o celular na tomada.
+*As imagens usam partidas de exemplo.*
 
-## Privacidade
+## Como instalar (passo a passo)
 
-O app só fala com a API pública do Chess.com, para baixar as partidas do usuário digitado.
-As partidas e a análise ficam no armazenamento do app, fora do backup do Android.
+Faça tudo pelo celular. Funciona em Android 7 ou mais novo, de 64 bits (quase todos os
+aparelhos dos últimos anos). Não existe versão para iPhone.
 
-## Desenvolver
+1. Toque aqui: **[abrir a página de versões](../../releases)**.
+2. Na versão do alto da lista, procure a parte chamada **Assets** e toque no arquivo que termina em **`.apk`**
+   (por exemplo, `blunderlog-0.2.0.apk`). Os outros arquivos não interessam.
+3. Se o navegador avisar que o arquivo pode ser perigoso, toque em **Baixar mesmo assim**. O
+   aviso aparece para qualquer app que não vem da Play Store.
+4. Quando o download terminar, toque em **Abrir** (ou abra o arquivo na pasta *Downloads*).
+5. Na primeira vez, o Android pede para **permitir instalar apps desta fonte**. Toque em
+   **Configurações**, ligue a chave e volte.
+6. Toque em **Instalar** e depois em **Abrir**.
 
-Flutter 3.50. `flutter test` roda os testes; com `STOCKFISH=/caminho/do/stockfish` roda também
-os que analisam partidas de verdade. Versões e assinatura: [docs/versoes.md](docs/versoes.md).
+Se não houver nada em **Assets** ou a página disser que não há versões, a primeira ainda não
+foi publicada.
+
+## Primeiro uso
+
+1. Digite o seu usuário do Chess.com (o nome que aparece no seu perfil) e toque em
+   **Importar partidas**.
+2. Espere. O celular analisa uma partida de cada vez, começando pela mais recente. A primeira
+   vez pode demorar bastante: deixe o app aberto e, de preferência, o celular na tomada.
+3. Já dá para usar enquanto ele analisa.
+
+## O que tem no app
+
+| Aba | Para que serve |
+|---|---|
+| **Lições** | Os seus pontos fracos, do que mais pesa hoje ao que menos pesa, e como evitar cada um. |
+| **Última** | A partida mais recente, lance a lance, com a lição para levar para a próxima. |
+| **Partidas** | Todas as partidas, com a contagem de erros de cada uma. |
+
+Nos tabuleiros, use as setas para ver a posição, o seu lance, a resposta do adversário e o que
+era melhor.
+
+## Atualizar ou trocar de conta
+
+Toque na engrenagem no alto da tela.
+
+<img src="docs/imagens/7-configuracoes.png" width="200" alt="Tela de configurações">
+
+- **Procurar atualização**: se houver versão nova, o botão abre o download no seu navegador.
+  Toque no arquivo baixado para instalar por cima; as suas análises continuam. O app não
+  instala nada sozinho.
+- **Trocar de conta**: digite outro usuário. As partidas de cada conta ficam separadas.
+
+## Perguntas comuns
+
+**É seguro?** O código é este aqui, aberto. O app pede apenas acesso à internet.
+
+**Para onde vão os meus dados?** Para lugar nenhum. O app só conversa com o Chess.com (para
+baixar as partidas, que são públicas) e com o GitHub (quando você procura atualização). A
+análise fica no celular e não entra no backup do Android.
+
+**Gasta muita bateria?** Durante a análise, sim: o celular está calculando. Depois, quase nada.
+
+**Uma partida que acabei de jogar não apareceu.** O Chess.com às vezes demora para publicar.
+Toque no botão de atualizar no alto da tela um pouco depois.
+
+---
+
+## Para quem programa
+
+App em Flutter 3.50. O Stockfish roda no aparelho pelo
+[multistockfish](https://github.com/lichess-org/dart-multistockfish).
+
+| Pasta | Conteúdo |
+|---|---|
+| `lib/core` | importação, análise, classificação dos erros e prioridade (sem telas) |
+| `lib/ui` | telas |
+| `test` | testes |
+
+```bash
+flutter pub get
+flutter test                                    # sem motor, pula a análise real
+STOCKFISH=/caminho/do/stockfish flutter test    # tudo
+flutter build apk --release --target-platform android-arm64
+```
+
+A compilação baixa a rede neural de `tests.stockfishchess.org`. Publicação de versões e
+assinatura: [docs/versoes.md](docs/versoes.md).
 
 ## Licença
 
-[GPL-3.0](LICENSE). O app inclui o [Stockfish](https://stockfishchess.org) (pelo
-[multistockfish](https://github.com/lichess-org/dart-multistockfish)) e as bibliotecas
+[GPL-3.0](LICENSE). O app inclui o [Stockfish](https://stockfishchess.org) e as bibliotecas
 [dartchess](https://github.com/lichess-org/dartchess) e
 [chessground](https://github.com/lichess-org/flutter-chessground), todos GPL-3.0.
 
