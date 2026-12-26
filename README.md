@@ -41,6 +41,9 @@ foi publicada.
    vez pode demorar bastante: deixe o app aberto e, de preferência, o celular na tomada.
 3. Já dá para usar enquanto ele analisa.
 
+Na primeira vez, o rei apresenta o app em alguns passos para você tocar e experimentar. Pode
+pular quando quiser e rever depois em Configurações.
+
 ## O que tem no app
 
 | Aba | Para que serve |
