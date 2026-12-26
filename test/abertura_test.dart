@@ -19,14 +19,8 @@ void main() {
   });
 
   test('quando o oponente tira o jogo do Londres, o nome do site fica', () {
-    expect(
-      named('1. d4 e5 2. dxe5 d5 3. Bf4 *', 'Englund Gambit'),
-      'Englund Gambit',
-    );
-    expect(
-      named('1. d4 c5 2. dxc5 Nc6 3. Bf4 *', 'Old Benoni Defense'),
-      'Old Benoni Defense',
-    );
+    expect(named('1. d4 e5 2. dxe5 d5 3. Bf4 *', 'Englund Gambit'), 'Englund Gambit');
+    expect(named('1. d4 c5 2. dxc5 Nc6 3. Bf4 *', 'Old Benoni Defense'), 'Old Benoni Defense');
     expect(
       named('1. e4 d5 2. exd5 Qxd5 3. d4 Qd8 4. Bf4 *', 'Defesa Escandinava'),
       'Defesa Escandinava',
@@ -34,15 +28,9 @@ void main() {
   });
 
   test('c4 antes do bispo é Gambito da Dama, e sem Bf4 cedo não é Londres', () {
-    expect(
-      named('1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bf4 *', 'Gambito da Dama'),
-      'Gambito da Dama',
-    );
+    expect(named('1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bf4 *', 'Gambito da Dama'), 'Gambito da Dama');
     expect(named('1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 c5 5. Bf4 *'), pawn);
-    expect(
-      named('1. e4 c6 2. d4 d5 *', 'Defesa Caro-Kann'),
-      'Defesa Caro-Kann',
-    );
+    expect(named('1. e4 c6 2. d4 d5 *', 'Defesa Caro-Kann'), 'Defesa Caro-Kann');
     expect(named('texto qualquer', ''), '');
     expect(named('', pawn), pawn);
   });
