@@ -77,7 +77,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await open(tester);
-    for (final tab in ['Última', 'Flashcards', 'Partidas']) {
+    for (final tab in ['Última', 'Flashcards', 'Padrões', 'Partidas']) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
       if (tab == 'Flashcards') {
@@ -127,5 +127,15 @@ void main() {
     // Deixa o aviso terminar antes de desmontar a tela.
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('padrões mostra as respostas e abre os números', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Padrões'));
+    await tester.pumpAndSettle();
+    expect(find.text('Onde você erra'), findsOneWidget);
+    await tester.tap(find.text('Fase da partida'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }
