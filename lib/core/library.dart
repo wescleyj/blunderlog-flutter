@@ -44,6 +44,12 @@ class Library extends ChangeNotifier {
   String currentGame = '';
   int currentMove = 0;
 
+  /// A passada funda não conta em [waiting]: sem isto o motor rodaria sem aviso.
+  bool deepening = false;
+
+  /// Houve análise e ela terminou: o motor está desligado.
+  bool finished = false;
+
   Insights? _insights;
   Insights get insights => _insights ??= Insights(_games.values.where((g) => !g.ignored));
 
@@ -141,6 +147,7 @@ class Library extends ChangeNotifier {
   /// Carrega as partidas da conta atual.
   Future<void> _open() async {
     _games.clear();
+    finished = false;
     _wanted.clear();
     schedule.clear();
     await _folder.create(recursive: true);
@@ -278,6 +285,7 @@ class Library extends ChangeNotifier {
     engineError = '';
     _changed();
     Engine? engine;
+    var worked = false;
     try {
       await keepAwake?.call(true);
       engine = await startEngine();
@@ -285,6 +293,8 @@ class Library extends ChangeNotifier {
         await _answerAsked(engine);
         final job = nextJob();
         if (job == null) break;
+        worked = true;
+        finished = false;
         await _analyse(job, engine);
       }
     } catch (error) {
@@ -304,6 +314,8 @@ class Library extends ChangeNotifier {
       }
       analysing = false;
       currentGame = '';
+      deepening = false;
+      if (worked) finished = engineError.isEmpty;
       _changed();
       // Um pedido pode ter chegado enquanto o motor fechava.
       if (_asked.isNotEmpty) unawaited(analyse());
@@ -315,6 +327,8 @@ class Library extends ChangeNotifier {
     final deep = job.status == GameStatus.done;
     currentGame = job.id;
     currentMove = 0;
+    deepening = deep;
+    _changed();
     // Analisa numa cópia: até terminar, as telas continuam vendo o que já existia.
     final copy = Game.fromJson(job.toJson());
     try {

@@ -10,9 +10,12 @@ const repository = 'wescleyj/blunderlog-flutter';
 const releasesPage = 'https://github.com/$repository/releases';
 
 class Release {
-  Release(this.version, this.download);
+  Release(this.version, this.download, [this.notes = const []]);
   final String version;
   final Uri download;
+
+  /// As novidades em poucas linhas.
+  final List<String> notes;
 }
 
 /// Devolve a maior versão publicada (inclusive beta), se for mais nova que [current].
@@ -34,12 +37,23 @@ Future<Release?> newerRelease(String current, [http.Client? client]) async {
     for (final asset in body['assets'] as List? ?? []) {
       final url = '${(asset as Map)['browser_download_url']}';
       if (url.startsWith('$releasesPage/download/') && url.endsWith('.apk')) {
-        best = Release(version, Uri.parse(url));
+        best = Release(version, Uri.parse(url), noteLines('${body['body'] ?? ''}'));
       }
     }
   }
   return best;
 }
+
+/// Só os itens da nota, sem a marcação.
+List<String> noteLines(String body) => [
+  for (final line in body.split('\n'))
+    if (line.trimLeft().startsWith('- ')) line.trim().substring(2).replaceAll(RegExp(r'[*`]'), ''),
+].take(4).toList();
+
+/// O que dizer antes de mandar a pessoa para o navegador.
+const installHint =
+    'Depois do download, toque no arquivo e confirme. Na primeira vez o Android pede para '
+    'deixar o navegador instalar: é uma vez só. Suas partidas continuam no app.';
 
 bool isNewer(String version, String current) {
   List<int> parts(String v) => [for (final p in v.split('.')) int.tryParse(p) ?? 0];

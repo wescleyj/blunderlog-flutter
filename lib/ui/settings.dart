@@ -105,7 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     launchUrl(_release!.download, mode: LaunchMode.externalApplication),
                 child: const Text('Baixar pelo navegador'),
               ),
-              const Note('Depois do download, toque no arquivo para instalar por cima.'),
+              const Note(installHint),
             ],
           ],
         ),

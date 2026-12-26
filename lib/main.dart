@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'core/library.dart';
 import 'core/phone_engine.dart';
+import 'core/update.dart';
 import 'ui/flashcards.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
 import 'ui/theme.dart';
+import 'ui/update_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,12 +22,16 @@ Future<void> main() async {
     keepAwake: (on) => WakelockPlus.toggle(enable: on),
   );
   await library.load();
-  runApp(BlunderlogApp(library));
+  final skipped = File('${directory.path}/versao_adiada');
+  runApp(BlunderlogApp(library, update: (skipped: skipped, find: null)));
 }
 
 class BlunderlogApp extends StatefulWidget {
-  const BlunderlogApp(this.library, {super.key});
+  const BlunderlogApp(this.library, {super.key, this.update});
   final Library library;
+
+  /// Onde procurar versão nova ao abrir; nos testes fica nulo e nada vai à rede.
+  final ({File skipped, Future<Release?> Function()? find})? update;
 
   @override
   State<BlunderlogApp> createState() => _BlunderlogAppState();
@@ -31,12 +39,23 @@ class BlunderlogApp extends StatefulWidget {
 
 class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserver {
   int tab = 0;
+  final navigator = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _refresh();
+    _checkUpdate();
+  }
+
+  Future<void> _checkUpdate() async {
+    final update = widget.update;
+    if (update == null) return;
+    final release = await pendingUpdate(update.skipped, update.find);
+    final context = navigator.currentState?.overlay?.context;
+    if (release == null || context == null || !context.mounted) return;
+    await offerUpdate(context, release, update.skipped);
   }
 
   @override
@@ -65,6 +84,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Blunderlog',
+    navigatorKey: navigator,
     debugShowCheckedModeBanner: false,
     theme: theme(),
     home: ListenableBuilder(

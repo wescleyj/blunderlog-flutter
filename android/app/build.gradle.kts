@@ -45,6 +45,8 @@ android {
     // Só 64 bits: sem isto as bibliotecas dos plugins deixariam instalar num aparelho em que o
     // app não abre.
     packaging {
+        // Bibliotecas comprimidas dentro do APK: o download fica bem menor.
+        jniLibs.useLegacyPackaging = true
         jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
     }
 
