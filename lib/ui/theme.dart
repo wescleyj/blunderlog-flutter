@@ -13,6 +13,7 @@ const onBrand = Color(0xff0f1d07);
 const bad = Color(0xffff6b5f);
 const good = Color(0xff4bd98a);
 const warn = Color(0xffffc247);
+const tipGreen = Color(0xffc8ff3d); // só o "i" das dicas
 
 ThemeData theme() {
   final base = ThemeData(

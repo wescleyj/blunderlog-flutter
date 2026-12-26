@@ -153,6 +153,7 @@ class _HomeState extends State<Home> {
                       _open(context, TrainScreen(library, row.kind, color, phase: phase)),
                   child: const Text('Treinar'),
                 ),
+                const SizedBox(height: 8),
                 FilledButton.tonal(
                   onPressed: () =>
                       _open(context, LessonScreen(library, row.kind, color, phase: phase)),
@@ -249,6 +250,12 @@ class _LessonScreenState extends State<LessonScreen> {
           ..sort((a, b) => b.move.loss.compareTo(a.move.loss));
     count = all.length;
     examples = all.take(20).toList();
+    // Só se chega aqui pelo "Como evitar": a dica já vem aberta.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showTips());
+  }
+
+  Future<void> _showTips() async {
+    if (mounted) await _tips(context, lessons[widget.kind]!);
   }
 
   @override
@@ -258,10 +265,11 @@ class _LessonScreenState extends State<LessonScreen> {
       appBar: AppBar(
         title: Text(lesson.title),
         actions: [
+          // Parado, mas num verde que salta aos olhos: é onde fica o "como evitar".
           IconButton(
             tooltip: 'Dicas',
-            icon: const Icon(Icons.info_outline),
-            onPressed: () => _tips(context, lesson),
+            icon: const Icon(Icons.info, color: tipGreen, size: 28),
+            onPressed: _showTips,
           ),
           IconButton(
             tooltip: 'Configurações',
@@ -303,7 +311,7 @@ class _LessonScreenState extends State<LessonScreen> {
 }
 
 /// A pergunta, o que não fazer e o que fazer: lidos quando a pessoa quiser.
-void _tips(BuildContext context, Lesson lesson) => showModalBottomSheet<void>(
+Future<void> _tips(BuildContext context, Lesson lesson) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

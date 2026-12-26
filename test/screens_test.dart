@@ -44,7 +44,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Como evitar'));
     await tester.pumpAndSettle();
-    // O tabuleiro e os botões já aparecem; as dicas só quando pedidas.
+    // Quem chega por "Como evitar" já encontra a dica aberta.
+    expect(find.text('Não faça'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     expect(find.text('Seu lance').hitTestable(), findsOneWidget);
     expect(find.text('Não faça'), findsNothing);
     await tester.tap(find.byTooltip('Dicas'));

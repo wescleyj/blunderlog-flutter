@@ -57,10 +57,14 @@ toque.
 | Esperando | Análise em andamento, nada para mostrar ainda, ou "Não sei" |
 | Impaciente | Erro do oponente que passou, ou falha ao buscar partidas |
 
+**Sequência de dias e widget.** Rever 1 erro por dia mantém a sequência; a meta (3 a 20) é
+escolhida por você. O widget da tela inicial mostra o rei, que muda de humor conforme o dia passa
+sem treino. Regras completas em [rei.md](rei.md).
+
 **Lições.** Pontos fracos e posições em que você já errou mais de uma vez, com filtro por cor e por
-parte da partida (abertura, meio-jogo, final). "Como evitar" abre os exemplos no tabuleiro, com os
-botões Antes, Seu lance, Castigo e Melhor; o "i" no alto traz o que não fazer, o que fazer e a
-pergunta para se fazer durante o jogo. "Treinar" abre os flashcards daquele erro.
+parte da partida (abertura, meio-jogo, final). "Como evitar" abre a dica (o que não fazer, o que fazer e
+a pergunta para se fazer durante o jogo) sobre os exemplos no tabuleiro, com os botões Antes, Seu
+lance, Castigo e Melhor. A dica fica no "i" no alto, num verde mais vivo para ser notado. "Treinar" abre os flashcards daquele erro.
 
 **Flashcards.** Posições das suas partidas em sessões de até 10. Você joga o lance no tabuleiro e o
 Stockfish confere: está certo se perder menos de 5 pontos de chance de vitória, mesmo não sendo o
