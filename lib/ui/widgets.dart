@@ -436,10 +436,12 @@ class _WalkthroughState extends State<Walkthrough> {
           padding: const EdgeInsets.symmetric(vertical: Gap.xs),
           child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: Gap.s,
+            spacing: Gap.xs,
             children: [
               for (var i = 0; i < steps.length; i++)
                 ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                   label: Text(names[steps[i].key]!),
                   labelStyle: TextStyle(
                     color: steps[i].key == 'better'
@@ -515,3 +517,8 @@ class SyncStatus extends StatelessWidget {
     ],
   );
 }
+
+/// Toda tela empilhada tem os próprios avisos: um aviso que "voa" entre duas
+/// telas quebra quando a pessoa volta no meio da animação.
+Route<void> route(Widget screen) =>
+    MaterialPageRoute<void>(builder: (_) => ScaffoldMessenger(child: screen));

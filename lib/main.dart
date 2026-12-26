@@ -19,6 +19,7 @@ import 'ui/patterns.dart';
 import 'ui/screens.dart';
 import 'ui/settings.dart';
 import 'ui/theme.dart';
+import 'ui/widgets.dart';
 import 'ui/tutorial.dart';
 import 'ui/update_dialog.dart';
 
@@ -199,9 +200,7 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
                 Builder(
                   builder: (context) => IconButton(
                     tooltip: 'Configurações',
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(library))),
+                    onPressed: () => Navigator.of(context).push(route(SettingsScreen(library))),
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ),
