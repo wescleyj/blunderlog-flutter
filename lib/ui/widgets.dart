@@ -455,7 +455,12 @@ class SyncStatus extends StatelessWidget {
           backgroundColor: raised,
         ),
         Note('Lance ${library.currentMove} da partida atual'),
-      ],
+      ] else if (library.analysing && library.deepening) ...[
+        const Note('Revisando a fundo as últimas partidas. Deixe o app aberto.'),
+        const LinearProgressIndicator(color: brand, backgroundColor: raised),
+        Note('Lance ${library.currentMove} da partida atual'),
+      ] else if (library.finished && !library.analysing && !library.importing)
+        const Note('Análise concluída. O motor está desligado.'),
     ],
   );
 }
