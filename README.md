@@ -111,6 +111,7 @@ flutter build apk --release --target-platform android-arm64
 
 A compilação baixa a rede neural de `tests.stockfishchess.org`. Publicação de versões e
 assinatura: [docs/versoes.md](docs/versoes.md).
+Sequência, widget do rei e convite: [docs/rei.md](docs/rei.md).
 
 ## Licença
 

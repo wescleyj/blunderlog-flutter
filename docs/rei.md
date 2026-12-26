@@ -1,0 +1,30 @@
+# Sequência de dias, widget do rei e convite
+
+## Regras
+
+- **O dia conta** com 3 flashcards respondidos (certos ou errados) ou com todos os erros de uma
+  partida abertos. Sem nada vencido, há a "Revisão extra".
+- A sequência é da pessoa, não da conta do Chess.com. Fica em `sequencia.json`, no aparelho.
+- **Humores:** radiante (10+ no dia), contente (meta feita), esperando (até 14h), impaciente
+  (14h), irritado (20h), furioso (23h, com contagem até a meia-noite) e tombado (só no dia
+  seguinte ao que faltou). Com 1 ou 2 revisões, um degrau mais calmo. Sem sequência, o rei
+  nunca se irrita.
+- **Roupas** (quando coincidem, vence a de cima): datas comemorativas, dezembro, cachecol
+  (30 dias seguidos), madrugada (0h–6h) e manhã (6h–12h). Datas em `lib/core/outfits.dart`.
+
+## Como funciona
+
+- `lib/core/streak.dart` calcula a linha do tempo dos próximos 60 dias, como se ninguém mais
+  treinasse, e manda para o widget a cada mudança. Sem o app aberto por mais que isso, o rei
+  para no último estado.
+- `android/.../KingWidget.kt` só mostra o trecho atual e marca um despertador comum (não acorda o
+  celular, sem permissão nova) para o próximo. A troca pode atrasar alguns minutos.
+- A roupa é uma segunda imagem sobre o rei, na mesma pose.
+- **Convite:** uma vez, depois do primeiro dia de meta cumprida, se a tela inicial aceitar fixar
+  widgets. Em Configurações há o botão a qualquer momento.
+
+## Mudar os desenhos
+
+Edite `tool/gerar_rei.py` e rode `python3 tool/gerar_rei.py` (precisa de Playwright; aponte
+`CHROMIUM` para o navegador se preciso). Um argumento extra gera a grade roupa × humor para
+conferir. Os `.xml` `king_*` e `hat_*` são gerados: não edite à mão.
