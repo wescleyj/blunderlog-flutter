@@ -161,6 +161,30 @@ class ColorTabs extends StatelessWidget {
   );
 }
 
+const phaseNames = {'opening': 'Abertura', 'middlegame': 'Meio-jogo', 'endgame': 'Final'};
+
+/// Em que parte da partida. Quebra em duas linhas com a letra grande.
+class PhaseChips extends StatelessWidget {
+  const PhaseChips({super.key, required this.value, required this.onChanged});
+  final String value; // '' ou uma chave de phaseNames
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 6,
+    children: [
+      for (final entry in {'': 'Tudo', ...phaseNames}.entries)
+        ChoiceChip(
+          label: Text(entry.value),
+          showCheckmark: false,
+          selected: value == entry.key,
+          onSelected: (_) => onChanged(entry.key),
+        ),
+    ],
+  );
+}
+
 class Badge2 extends StatelessWidget {
   const Badge2(this.count, this.color, this.label, {super.key});
   final int count;

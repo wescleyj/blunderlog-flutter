@@ -91,27 +91,35 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  String color = '';
+  String color = '', phase = '';
 
   @override
   Widget build(BuildContext context) {
     final library = widget.library;
     final insights = library.insights;
-    final repeated = insights.repeated(color: color);
-    final ranking = insights.ranking(color: color);
-    final overcome = insights.repeated(color: color, overcome: true);
+    final repeated = insights.repeated(color: color, phase: phase);
+    final ranking = insights.ranking(color: color, phase: phase);
+    final overcome = insights.repeated(color: color, phase: phase, overcome: true);
     final most = ranking.fold(1, (m, r) => r.recent > m ? r.recent : m);
     final relapses = repeated.where((r) => r.state.relapse).length;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
         ColorTabs(value: color, onChanged: (c) => setState(() => color = c)),
+        PhaseChips(value: phase, onChanged: (p) => setState(() => phase = p)),
         SyncStatus(library),
+        if (phase.isNotEmpty && ranking.isNotEmpty)
+          FilledButton(
+            onPressed: () => _open(context, TrainScreen(library, '', color, phase: phase)),
+            child: Text('Treinar ${phaseNames[phase]!.toLowerCase()}'),
+          ),
         if (ranking.isEmpty)
           Note(
             library.analysed == 0
                 ? 'As lições aparecem aqui conforme as partidas forem analisadas.'
-                : 'Nenhum ponto fraco nas últimas partidas.',
+                : phase.isEmpty
+                ? 'Nenhum ponto fraco nas últimas partidas.'
+                : 'Nenhum ponto fraco nessa parte da partida.',
           ),
         if (ranking.isNotEmpty) const Heading('Pontos fracos (últimas 30 partidas)'),
         if (ranking.isNotEmpty) const Note('o mais urgente primeiro'),
@@ -128,11 +136,13 @@ class _HomeState extends State<Home> {
               if (row.trend == 'up') const Note('Aumentando', color: bad),
               const SizedBox(height: 8),
               FilledButton(
-                onPressed: () => _open(context, TrainScreen(library, row.kind, color)),
+                onPressed: () =>
+                    _open(context, TrainScreen(library, row.kind, color, phase: phase)),
                 child: const Text('Treinar'),
               ),
               FilledButton.tonal(
-                onPressed: () => _open(context, LessonScreen(library, row.kind, color)),
+                onPressed: () =>
+                    _open(context, LessonScreen(library, row.kind, color, phase: phase)),
                 child: const Text('Como evitar'),
               ),
             ],
@@ -187,9 +197,9 @@ class PositionScreen extends StatelessWidget {
 }
 
 class LessonScreen extends StatefulWidget {
-  const LessonScreen(this.library, this.kind, this.color, {super.key});
+  const LessonScreen(this.library, this.kind, this.color, {super.key, this.phase = ''});
   final Library library;
-  final String kind, color;
+  final String kind, color, phase;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -204,8 +214,11 @@ class _LessonScreenState extends State<LessonScreen> {
   void initState() {
     super.initState();
     // Os exemplos mais claros primeiro: os que custaram mais. A lista não muda com a análise.
-    final all = widget.library.insights.errors(color: widget.color, kind: widget.kind).toList()
-      ..sort((a, b) => b.move.loss.compareTo(a.move.loss));
+    final all =
+        widget.library.insights
+            .errors(color: widget.color, kind: widget.kind, phase: widget.phase)
+            .toList()
+          ..sort((a, b) => b.move.loss.compareTo(a.move.loss));
     count = all.length;
     examples = all.take(20).toList();
   }

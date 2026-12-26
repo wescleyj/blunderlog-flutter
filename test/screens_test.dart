@@ -37,6 +37,8 @@ void main() {
     expect(find.text('Material de graça ignorado'), findsOneWidget);
     await tester.tap(find.text('Material de graça ignorado'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Como evitar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Como evitar'));
     await tester.pumpAndSettle();
     expect(find.text('Não faça'), findsOneWidget);
@@ -89,5 +91,15 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('as lições filtram pela parte da partida', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Abertura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum ponto fraco nessa parte da partida.'), findsOneWidget);
+    await tester.tap(find.text('Meio-jogo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Treinar meio-jogo'), findsOneWidget);
   });
 }
