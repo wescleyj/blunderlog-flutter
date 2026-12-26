@@ -8,7 +8,7 @@
 - Não instala nada sozinho: a atualização abre no navegador, e só um APK dos releases deste
   repositório.
 - Sem cópia de segurança do Android (`allowBackup="false"`) e sem componentes abertos a outros apps
-  além da tela inicial.
+  além da tela inicial. O widget não é exportado e os toques nele usam `PendingIntent` imutável.
 - O que vem dos sites é tratado como não confiável: tamanho do PGN e da resposta limitados, nome de
   arquivo derivado por resumo. Links do Chess.com só valem se forem dele; o do Lichess é montado
   pelo app a partir do identificador conferido.

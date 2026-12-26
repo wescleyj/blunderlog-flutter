@@ -4,12 +4,14 @@ library;
 import 'dart:io';
 
 import 'package:blunderlog/core/chesscom.dart';
+import 'package:blunderlog/core/king_widget.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/core/lichess.dart';
 import 'package:blunderlog/core/models.dart';
 import 'package:blunderlog/main.dart';
 import 'package:chessground/chessground.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -57,6 +59,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
+
+  testWidgets('toque no widget com uma folha de Padrões aberta não estoura', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Padrões'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('juntando dados'));
+    await tester.pumpAndSettle();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      kingChannel.name,
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('open')),
+      (_) {},
+    );
+    await tester.pump();
+    // Virar o celular enquanto a folha ainda está descendo a desenha de novo.
+    tester.view.physicalSize = const Size(640, 360);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('dois toques numa partida abrem uma tela só', (tester) async {
     await open(tester);

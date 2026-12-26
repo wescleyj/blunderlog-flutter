@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'core/king_widget.dart';
-import 'core/analyzer.dart' show Human;
 import 'core/insights.dart';
 import 'core/lessons.dart';
 import 'core/library.dart';
@@ -26,16 +25,12 @@ import 'ui/update_dialog.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final directory = await getApplicationSupportDirectory();
-  Human? human;
-  try {
-    final net = await rootBundle.load('assets/maia-1100.pb.gz');
-    human = maiaHuman(Maia.parse(net.buffer.asUint8List(net.offsetInBytes, net.lengthInBytes)));
-  } catch (error) {
-    debugPrint('maia: $error'); // sem a rede, o Stockfish escolhe sozinho
-  }
   final library = Library(
     directory,
-    human: human,
+    human: lazyMaia(() async {
+      final net = await rootBundle.load('assets/maia-1100.pb.gz');
+      return net.buffer.asUint8List(net.offsetInBytes, net.lengthInBytes);
+    }),
     startEngine: startPhoneEngine,
     keepAwake: (on) => WakelockPlus.toggle(enable: on),
   );
@@ -96,10 +91,15 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   /// O tutorial em andamento, se já foi aberto nesta execução.
   Future<void>? _welcome;
 
+  // A análise avisa a cada lance: o app inteiro só é refeito quando o tema muda.
+  late bool _contrast = widget.library.contrast;
+
   /// Atualiza a pergunta do ponto fraco e, na primeira vez, abre o tutorial.
   Future<void> _changed() async {
     final library = widget.library;
-    if (!mounted || !library.linked) return;
+    if (!mounted) return;
+    if (library.contrast != _contrast) setState(() => _contrast = library.contrast);
+    if (!library.linked) return;
     if (!identical(_insights, library.insights)) {
       _insights = library.insights;
       final top = _insights!.ranking().firstOrNull;
@@ -107,7 +107,11 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
     }
     final context = navigator.currentState?.overlay?.context;
     final seen = widget.tutorial;
-    if (seen == null || _welcome != null || context == null || seen.existsSync()) return;
+    if (seen == null || _welcome != null || context == null) return;
+    if (seen.existsSync()) {
+      _welcome = Future.value(); // não perguntar ao disco a cada aviso
+      return;
+    }
     _welcome = _tutorial(context, seen);
   }
 
@@ -166,14 +170,11 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: widget.library, builder: (context, _) => _app());
-
-  Widget _app() => MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'Blunderlog',
     navigatorKey: navigator,
     debugShowCheckedModeBanner: false,
-    theme: widget.library.contrast ? contrastTheme : normalTheme,
+    theme: _contrast ? contrastTheme : normalTheme,
     home: ListenableBuilder(
       listenable: widget.library,
       builder: (context, _) {
@@ -231,7 +232,8 @@ class _BlunderlogAppState extends State<BlunderlogApp> with WidgetsBindingObserv
               },
             ),
             bottomNavigationBar: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.15,
+              // Acima disso 'Flashcards' quebra em duas linhas num celular estreito.
+              maxScaleFactor: 1.05,
               child: NavigationBar(
                 selectedIndex: tab,
                 onDestinationSelected: (i) => setState(() => tab = i),

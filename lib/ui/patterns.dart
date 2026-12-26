@@ -288,7 +288,8 @@ class _PatternsState extends State<Patterns> {
   void _train(BuildContext context, String kind, {String phase = ''}) =>
       Navigator.of(context).push(route(TrainScreen(widget.library, kind, color, phase: phase)));
 
-  /// Os números por trás de um bloco, numa folha que sobe.
+  /// Os números por trás de um bloco, numa folha que sobe. Dentro dela só vale o contexto dela:
+  /// a tela de baixo pode sair antes (um toque no widget leva aos flashcards).
   void _details(BuildContext context, List<Question> list) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -298,11 +299,11 @@ class _PatternsState extends State<Patterns> {
     builder: (sheet) => ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [for (final q in list) ..._numbers(context, sheet, q)],
+      children: [for (final q in list) ..._numbers(sheet, q)],
     ),
   );
 
-  List<Widget> _numbers(BuildContext context, BuildContext sheet, Question q) {
+  List<Widget> _numbers(BuildContext context, Question q) {
     final most = q.percent ? 100.0 : q.items.fold(1.0, (m, i) => i.value > m ? i.value : m);
     final train = q.trainKind.isNotEmpty || q.trainPhase.isNotEmpty;
     return [
@@ -344,8 +345,8 @@ class _PatternsState extends State<Patterns> {
       if (train)
         FilledButton(
           onPressed: () {
-            Navigator.of(sheet).pop();
-            _train(context, q.trainKind, phase: q.trainPhase);
+            Navigator.of(context).pop();
+            if (mounted) _train(this.context, q.trainKind, phase: q.trainPhase);
           },
           child: const Text('Treinar'),
         ),

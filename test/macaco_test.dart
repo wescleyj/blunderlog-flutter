@@ -7,11 +7,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:blunderlog/core/chesscom.dart';
+import 'package:blunderlog/core/king_widget.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/core/lichess.dart';
 import 'package:blunderlog/core/update.dart';
 import 'package:blunderlog/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -101,6 +103,20 @@ void main() {
         lichessApi: flakyLichess(random),
       );
       library.username = 'aluno';
+      if (seed % 4 == 0) {
+        library.lichess = 'aluno';
+        Directory('${folder.path}/partidas/lichess~aluno').createSync();
+      }
+      // O lado Android do widget: aceita fixar ou não, e às vezes o app abre por um toque nele.
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        kingChannel,
+        (call) async => switch (call.method) {
+          'canPin' || 'takeLaunch' => random.nextBool(),
+          _ => null,
+        },
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(kingChannel, null));
       for (var n = 0; n < 6; n++) {
         library.addForTest(played(n, n.isEven));
       }
@@ -109,6 +125,8 @@ void main() {
       await tester.pumpWidget(
         BlunderlogApp(
           library,
+          // A cada três sementes, é a primeira entrada: o tutorial abre por cima.
+          tutorial: seed % 3 == 0 ? File('${folder.path}/tutorial_visto') : null,
           update: seed.isOdd
               ? (skipped: File('${folder.path}/adiada'), find: () async => release)
               : null,
@@ -166,9 +184,11 @@ void main() {
         ChoiceChip,
         ExpansionTile,
         ListTile,
+        SwitchListTile,
+        Card,
       ];
       for (var step = 0; step < 350; step++) {
-        final action = random.nextInt(20);
+        final action = random.nextInt(21);
         try {
           switch (action) {
             case < 9:
@@ -185,6 +205,8 @@ void main() {
               trail.add('dois dedos');
             case 13:
               trail.add('voltar');
+              // No aparelho sempre há um quadro entre abrir uma tela e o voltar chegar.
+              await tester.pump();
               await tester.binding.handlePopRoute();
             case 14:
               final screen = screens[random.nextInt(screens.length)];
@@ -227,6 +249,13 @@ void main() {
                 tester.testTextInput.enterText(text);
                 await tester.testTextInput.receiveAction(TextInputAction.go);
               }
+            case 18:
+              trail.add('toque no widget');
+              await messenger.handlePlatformMessage(
+                kingChannel.name,
+                const StandardMethodCodec().encodeMethodCall(const MethodCall('open')),
+                (_) {},
+              );
             default:
               await tapOneOf(InkWell);
           }

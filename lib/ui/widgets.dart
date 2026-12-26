@@ -344,7 +344,8 @@ class GameRow extends StatelessWidget {
               child: Text(
                 // O site vai na linha de baixo: ao lado da data ele era cortado em tela estreita.
                 showSite ? '${when(game.playedAt)}\n${game.site}' : when(game.playedAt),
-                maxLines: showSite ? 2 : 1,
+                // Com a letra grande a hora desce, em vez de sumir.
+                maxLines: showSite ? 3 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: c.muted),
               ),

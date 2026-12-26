@@ -427,7 +427,7 @@ class _MenuStepState extends State<_MenuStep> {
         : '${_tabs[tab!].$2}: ${_tabs[tab!].$3}',
     children: [
       MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.15,
+        maxScaleFactor: 1,
         child: NavigationBar(
           selectedIndex: tab ?? 0,
           // Antes do primeiro toque nada fica marcado.
