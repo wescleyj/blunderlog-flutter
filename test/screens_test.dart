@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:blunderlog/core/king_widget.dart';
 import 'package:blunderlog/core/library.dart';
 import 'package:blunderlog/main.dart';
+import 'package:blunderlog/ui/king.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -158,5 +159,20 @@ void main() {
     await tester.tap(find.text('Adicionar à tela inicial'));
     await tester.pumpAndSettle();
     expect(find.textContaining('segure a tela inicial'), findsOneWidget);
+  });
+
+  testWidgets('o rei aparece ao fundo ou no canto, sem tomar o toque', (tester) async {
+    await open(tester);
+    expect(find.byType(KingBackdrop), findsOneWidget);
+    expect(find.byType(KingPeek), findsNothing);
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KingBackdrop), findsNothing);
+    expect(find.byType(KingPeek), findsOneWidget);
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KingBackdrop), findsOneWidget);
+    expect(find.byType(KingPeek), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

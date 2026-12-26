@@ -1,15 +1,15 @@
-/// Tema escuro, verde tabuleiro (as mesmas cores da versão web).
+/// Tema escuro, verde tabuleiro. Os fundos puxam para o verde da marca.
 library;
 
 import 'package:flutter/material.dart';
 
-const background = Color(0xff151716);
-const surface = Color(0xff222523);
-const raised = Color(0xff2e322f);
+const background = Color(0xff10160e);
+const surface = Color(0xff1c2519);
+const raised = Color(0xff2a3625);
 const text = Color(0xfff4f5f2);
-const muted = Color(0xffa5ada6);
-const brand = Color(0xff8fc54a);
-const onBrand = Color(0xff11180a);
+const muted = Color(0xffa6b2a1);
+const brand = Color(0xff98d34d);
+const onBrand = Color(0xff0f1d07);
 const bad = Color(0xffff6b5f);
 const good = Color(0xff4bd98a);
 const warn = Color(0xffffc247);
@@ -21,6 +21,11 @@ ThemeData theme() {
       primary: brand,
       onPrimary: onBrand,
       surface: background,
+      surfaceContainerLowest: background,
+      surfaceContainerLow: surface,
+      surfaceContainer: surface,
+      surfaceContainerHigh: surface,
+      surfaceContainerHighest: raised,
       onSurface: text,
       secondaryContainer: raised,
       onSecondaryContainer: text,
